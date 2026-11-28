@@ -22,6 +22,7 @@ import '../features/language/screens/phrase_show_mode_screen.dart';
 import '../features/language/screens/phrase_detail_screen.dart';
 import '../features/language/screens/phrasebook_screen.dart';
 import '../features/map/screens/explore_map_screen.dart';
+import '../features/map/screens/landmark_detail_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/scan/screens/scan_camera_screen.dart';
 import '../features/scan/screens/scan_result_screen.dart';
@@ -172,8 +173,24 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.map,
-                builder: (context, state) => const ExploreMapScreen(),
-                routes: [],
+                builder: (context, state) {
+                  final q = state.uri.queryParameters;
+                  return ExploreMapScreen(
+                    focusSlug: q['focus'],
+                    startRoute: q['route'] == '1',
+                    toLat: double.tryParse(q['lat'] ?? ''),
+                    toLng: double.tryParse(q['lng'] ?? ''),
+                    toName: q['name'],
+                  );
+                },
+                routes: [
+                  GoRoute(
+                    path: 'landmark/:id',
+                    builder: (context, state) => LandmarkDetailScreen(
+                      landmarkId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

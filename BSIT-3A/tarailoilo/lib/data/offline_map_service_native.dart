@@ -14,7 +14,7 @@ class OfflineMapService {
   static final OfflineMapService instance = OfflineMapService._();
 
   static const _storeName = 'iloilo_map';
-  static const _doneKey = 'iloilo_tiles_downloaded_v1';
+  static const _doneKey = 'iloilo_tiles_downloaded_v2';
 
   /// Swap for your own tile server / MBTiles-backed source in production.
   /// NOTE: OSM's public tile servers discourage bulk downloads – keep the
@@ -22,10 +22,16 @@ class OfflineMapService {
   static const urlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
   static const userAgent = 'com.example.tara_ilo'; // TODO: your package name
 
-  static const minZoom = 12;
+  static const minZoom = 8;
+  static const provinceMaxZoom = 13;
   static const maxCachedZoom = 16;
 
   static final bounds = LatLngBounds(
+    const LatLng(10.40, 121.85),
+    const LatLng(11.65, 123.25),
+  );
+
+  static final cityBounds = LatLngBounds(
     const LatLng(10.64, 122.48),
     const LatLng(10.77, 122.62),
   );
@@ -42,13 +48,12 @@ class OfflineMapService {
     await const FMTCStore(_storeName).manage.create();
   }();
 
-  FMTCTileProvider tileProvider() =>
-      const FMTCStore(_storeName).getTileProvider(
-        settings: FMTCTileProviderSettings(
-          behavior: CacheBehavior.cacheFirst,
-          cachedValidDuration: Duration(days: 365),
-        ),
-      );
+  TileProvider tileProvider() => const FMTCStore(_storeName).getTileProvider(
+    settings: FMTCTileProviderSettings(
+      behavior: CacheBehavior.cacheFirst,
+      cachedValidDuration: Duration(days: 365),
+    ),
+  );
 
   /// Call once when the map opens. Downloads now if online, otherwise waits
   /// until a connection appears.
@@ -71,19 +76,14 @@ class OfflineMapService {
     _downloading = true;
     progress.value = 0;
     try {
-      final region = RectangleRegion(bounds).toDownloadable(
-        minZoom: minZoom,
-        maxZoom: maxCachedZoom,
-        options: TileLayer(
-          urlTemplate: urlTemplate,
-          userAgentPackageName: userAgent,
-        ),
+      await _downloadRegion(bounds, minZoom, provinceMaxZoom, from: 0, to: 60);
+      await _downloadRegion(
+        cityBounds,
+        provinceMaxZoom + 1,
+        maxCachedZoom,
+        from: 60,
+        to: 100,
       );
-      final stream = const FMTCStore(_storeName).download
-          .startForeground(region: region, skipExistingTiles: true);
-      await for (final p in stream) {
-        progress.value = p.percentageProgress;
-      }
       await prefs.setBool(_doneKey, true);
       await _connSub?.cancel();
       _connSub = null;
@@ -94,6 +94,28 @@ class OfflineMapService {
     } finally {
       progress.value = null;
       _downloading = false;
+    }
+  }
+
+  Future<void> _downloadRegion(
+    LatLngBounds b,
+    int minZ,
+    int maxZ, {
+    required double from,
+    required double to,
+  }) async {
+    final region = RectangleRegion(b).toDownloadable(
+      minZoom: minZ,
+      maxZoom: maxZ,
+      options: TileLayer(
+        urlTemplate: urlTemplate,
+        userAgentPackageName: userAgent,
+      ),
+    );
+    final stream = const FMTCStore(_storeName).download
+        .startForeground(region: region, skipExistingTiles: true);
+    await for (final p in stream) {
+      progress.value = from + (to - from) * (p.percentageProgress / 100);
     }
   }
 }

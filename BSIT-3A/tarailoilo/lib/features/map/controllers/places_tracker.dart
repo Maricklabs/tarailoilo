@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../data/iloilo_places.dart';
+import '../../../data/places_repository.dart';
 
 class PassedPlace {
   PassedPlace(this.place, this.at);
@@ -39,7 +40,7 @@ class PlacesTracker extends ChangeNotifier {
   bool _notifReady = false;
 
   Future<void> _initNotifications() async {
-    if (kIsWeb) return;
+    if (kIsWeb) return; //DELETE if it is turned to apk
     if (_notifReady) return;
     await _notifications.initialize(
       settings: const InitializationSettings(
@@ -95,7 +96,7 @@ class PlacesTracker extends ChangeNotifier {
     current = here;
     path.add(here);
 
-    for (final place in kIloiloPlaces) {
+    for (final place in PlacesRepository.instance.places) {
       final d = _distance.as(LengthUnit.Meter, here, place.position);
       if (d <= geofenceMeters && _inside.add(place.id)) {
         passed.add(PassedPlace(place, DateTime.now()));
@@ -109,7 +110,7 @@ class PlacesTracker extends ChangeNotifier {
   }
 
   Future<void> _notify(Place place) async {
-    if (kIsWeb) return;
+    if (kIsWeb) return; //DELETE if it is turned to apk
     await _notifications.show(
       id: place.id.hashCode & 0x7fffffff,
       title: 'You passed ${place.name}',

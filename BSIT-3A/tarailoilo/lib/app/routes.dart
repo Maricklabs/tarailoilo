@@ -1,4 +1,5 @@
 import '../data/content.dart';
+
 /// Every route path in the app, in one place.
 ///
 /// Always navigate with these constants/helpers (for example
@@ -51,15 +52,24 @@ abstract final class AppRoutes {
   static const adminUsers = '/admin/users'; // A5
 
   static const loginEmail = '/login/email';
-  static const register   = '/login/register';
-  static const otp        = '/login/otp';
-  static const info       = '/login/info';
-  static const guest      = '/login/guest';
-  static const terms      = '/terms';
+  static const register = '/login/register';
+  static const otp = '/login/otp';
+  static const info = '/login/info';
+  static const guest = '/login/guest';
+  static const terms = '/terms';
+
+  static String mapFocus(String slug, {bool route = false}) =>
+      '$map?focus=${Uri.encodeComponent(slug)}${route ? '&route=1' : ''}';
+
+  static String mapTo({
+    required double lat,
+    required double lng,
+    String? name,
+  }) => '$map?lat=$lat&lng=$lng&name=${Uri.encodeComponent(name ?? '')}';
 
   static String forItem(ContentItem it) => switch (it.type) {
     ContentType.landmark => landmark(it.id),
-    ContentType.food     => dish(it.id),
-    ContentType.event    => event(it.id),
+    ContentType.food => dish(it.id),
+    ContentType.event => event(it.id),
   };
 }

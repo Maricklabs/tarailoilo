@@ -1,8 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/utils/formatters.dart';
+import '../controllers/route_navigator.dart';
 import '../../../data/iloilo_places.dart';
 import '../../../data/offline_map_service.dart';
 
@@ -12,10 +15,12 @@ const mapTitle = Color(0xFFA63F8C);
 const mapLegendText = Color(0xFF6B1F58);
 const mapDropdownBg = Color(0xFFD9AED0);
 const mapMenuBg = Color(0xFF5E2A52);
+const mapRouteBlue = Color(0xFF1A73E8);
 
 class MapHeader extends StatelessWidget {
   const MapHeader({super.key, required this.onScan});
   final VoidCallback onScan;
+
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -150,6 +155,7 @@ class PlaceFilterDropdown extends StatelessWidget {
   /// null = all places.
   final PlaceCategory? value;
   final ValueChanged<PlaceCategory?> onChanged;
+
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(
@@ -203,43 +209,116 @@ Marker placeMarker(Place p, VoidCallback onTap) => Marker(
   ),
 );
 
-void showPlaceDetailsSheet(BuildContext context, Place p) {
+void showPlaceDetailsSheet(
+  BuildContext context,
+  Place p, {
+  required VoidCallback onDirections,
+}) {
   showModalBottomSheet<void>(
     context: context,
+    useRootNavigator: true,
+    useSafeArea: true,
+    isScrollControlled: true,
     showDragHandle: true,
-    builder: (sheetContext) => Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    builder: (sheetContext) {
+      final media = MediaQuery.of(sheetContext);
+      const placeholder = ColoredBox(color: Color(0xFFEEEEEE));
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: media.size.height * 0.8),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + media.padding.bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.location_on, color: p.category.color),
-              const SizedBox(width: 6),
+              if (p.imageUrl != null) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: CachedNetworkImage(
+                      imageUrl: p.imageUrl!,
+                      fit: BoxFit.cover,
+                      placeholder: (_, __) => placeholder,
+                      errorWidget: (_, __, ___) => const ColoredBox(
+                        color: Color(0xFFEEEEEE),
+                        child: Center(
+                          child: Icon(Icons.image_not_supported_outlined),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+              Row(
+                children: [
+                  Icon(Icons.location_on, size: 18, color: p.category.color),
+                  const SizedBox(width: 4),
+                  Text(
+                    p.category.label,
+                    style: const TextStyle(color: mapLegendText),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               Text(
-                p.category.label,
-                style: const TextStyle(color: mapLegendText),
+                p.name,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              if (p.description.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(p.description, style: const TextStyle(height: 1.4)),
+              ],
+              if (p.history.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text(
+                  'History',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                    color: mapTitle,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(p.history, style: const TextStyle(height: 1.4)),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: mapRouteBlue,
+                      ),
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        onDirections();
+                      },
+                      icon: const Icon(Icons.directions),
+                      label: const Text('Directions'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(sheetContext);
+                        context.push(AppRoutes.landmark(p.slug)); // S15
+                      },
+                      child: const Text('Full details'),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            p.name,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: mapMagenta),
-            onPressed: () {
-              Navigator.pop(sheetContext);
-              context.push(AppRoutes.landmark(p.id)); // S15
-            },
-            child: const Text('View details'),
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }
 
@@ -257,6 +336,7 @@ class MapOverlayControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: [
         FloatingActionButton.small(
           heroTag: 'recenter',
@@ -300,6 +380,134 @@ class OfflineDownloadBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 LinearProgressIndicator(value: v / 100, color: mapMagenta),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class RouteInfoCard extends StatelessWidget {
+  const RouteInfoCard({
+    super.key,
+    required this.navigator,
+    required this.onClose,
+    required this.onOpenExternal,
+  });
+
+  final RouteNavigator navigator;
+  final VoidCallback onClose;
+  final VoidCallback onOpenExternal;
+
+  static String _duration(double seconds) {
+    final mins = (seconds / 60).round();
+    if (mins < 1) return '< 1 min';
+    if (mins >= 60) return '${mins ~/ 60} h ${mins % 60} min';
+    return '$mins min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: navigator,
+      builder: (context, _) {
+        final n = navigator;
+        if (!n.active) return const SizedBox.shrink();
+
+        final String status;
+        if (n.waitingForLocation) {
+          status = 'Waiting for your location…';
+        } else if (n.meters == null) {
+          status = 'Finding the best route…';
+        } else {
+          final how = n.mode == TravelMode.walk ? 'walking' : 'driving';
+          status =
+              '${formatDistance(n.meters!)} • ${_duration(n.seconds ?? 0)} $how';
+        }
+
+        return Card(
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        n.targetName ?? 'Destination',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onClose,
+                      icon: const Icon(Icons.close, size: 20),
+                      tooltip: 'Stop directions',
+                    ),
+                  ],
+                ),
+                Text(
+                  status,
+                  style: const TextStyle(
+                    color: mapRouteBlue,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+                if (n.estimated)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Text(
+                      'Offline: straight-line estimate, not road directions.',
+                      style: TextStyle(fontSize: 10, color: Colors.grey),
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SegmentedButton<TravelMode>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: const [
+                        ButtonSegment(
+                          value: TravelMode.drive,
+                          icon: Icon(Icons.directions_car, size: 16),
+                          label: Text('Drive'),
+                        ),
+                        ButtonSegment(
+                          value: TravelMode.walk,
+                          icon: Icon(Icons.directions_walk, size: 16),
+                          label: Text('Walk'),
+                        ),
+                      ],
+                      selected: {n.mode},
+                      onSelectionChanged: (s) => n.setMode(s.first),
+                    ),
+                    TextButton.icon(
+                      onPressed: onOpenExternal,
+                      icon: const Icon(Icons.open_in_new, size: 16),
+                      label: const Text('Google Maps'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
