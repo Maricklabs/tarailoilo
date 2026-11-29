@@ -20,7 +20,7 @@ class OfflineMapService {
   /// NOTE: OSM's public tile servers discourage bulk downloads – keep the
   /// zoom range small (as below) or use a provider that allows caching.
   static const urlTemplate = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  static const userAgent = 'com.example.tara_ilo'; // TODO: your package name
+  static const userAgent = 'com.example.iloilo_tourist_app';
 
   static const minZoom = 8;
   static const provinceMaxZoom = 13;

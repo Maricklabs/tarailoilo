@@ -20,6 +20,9 @@ class Home extends StatefulWidget {
     required this.onAccount,
     required this.onSeeAll,
     required this.onAsk,
+    required this.onLens,
+    required this.onJourney,
+    required this.onPhrasebook,
   });
 
   final ScrollController scroll;
@@ -28,6 +31,9 @@ class Home extends StatefulWidget {
   final VoidCallback onAccount;
   final VoidCallback onSeeAll;
   final VoidCallback onAsk;
+  final VoidCallback onLens;
+  final VoidCallback onJourney;
+  final VoidCallback onPhrasebook;
 
   @override
   State<Home> createState() => _HomeState();
@@ -44,6 +50,14 @@ class _HomeState extends State<Home> {
   }
 
   void _toggle(String k) => setState(() => _sel = _sel == k ? null : k);
+
+  Future<void> _shortcut(String key, VoidCallback go) async {
+    setState(() => _sel = key);
+    await Future.delayed(const Duration(milliseconds: 220));
+    go();
+    await Future.delayed(const Duration(milliseconds: 600));
+    if (mounted) setState(() => _sel = null);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -123,7 +137,7 @@ class _HomeState extends State<Home> {
                           svg: Ic.camera,
                           label: 'TARA LENS',
                           active: _sel == 'lens',
-                          onTap: () => _toggle('lens'),
+                          onTap: () => _shortcut('lens', widget.onLens),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -132,7 +146,7 @@ class _HomeState extends State<Home> {
                           svg: Ic.route,
                           label: 'My Journey',
                           active: _sel == 'journey',
-                          onTap: () => _toggle('journey'),
+                          onTap: () => _shortcut('journey', widget.onJourney),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -141,7 +155,7 @@ class _HomeState extends State<Home> {
                           svg: Ic.language,
                           label: 'Phrasebook',
                           active: _sel == 'phrase',
-                          onTap: () => _toggle('phrase'),
+                          onTap: () => _shortcut('phrase', widget.onPhrasebook),
                         ),
                       ),
                     ],

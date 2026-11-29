@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../data/iloilo_places.dart';
 import '../../../data/places_repository.dart';
+import '../../../data/journey_store.dart';
 
 class PassedPlace {
   PassedPlace(this.place, this.at);
@@ -14,9 +15,6 @@ class PassedPlace {
   final DateTime at;
 }
 
-/// Foreground location tracking: records the route polyline, detects when the
-/// user comes within [geofenceMeters] of a place, notifies and logs it.
-/// Singleton so S16 ("Places passed & routes") can read [passed] and [path].
 class PlacesTracker extends ChangeNotifier {
   PlacesTracker._();
   static final PlacesTracker instance = PlacesTracker._();
@@ -29,6 +27,9 @@ class PlacesTracker extends ChangeNotifier {
   final List<PassedPlace> passed = [];
   LatLng? current;
   bool tracking = false;
+
+  Journey? get journey => _journey;
+  Journey? _journey;
 
   /// Called on each new geofence entry (use it for an in-app banner).
   void Function(Place place)? onPlacePassed;
@@ -69,9 +70,15 @@ class PlacesTracker extends ChangeNotifier {
     if (tracking) return true;
     if (!await _ensurePermission()) return false;
     await _initNotifications();
+    await JourneyStore.instance.load();
 
     path.clear();
     _inside.clear();
+    final now = DateTime.now();
+    _journey = Journey(
+      id: now.millisecondsSinceEpoch.toString(),
+      startedAt: now,
+    );
     tracking = true;
     notifyListeners();
 
@@ -87,8 +94,21 @@ class PlacesTracker extends ChangeNotifier {
   Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
+    _finishJourney();
     tracking = false;
     notifyListeners();
+  }
+
+  void _finishJourney() {
+    final j = _journey;
+    if (j == null) return;
+    j.endedAt = DateTime.now();
+    if (j.isMeaningful) {
+      JourneyStore.instance.upsert(j, persist: true);
+    } else {
+      JourneyStore.instance.remove(j.id); // never moved: don't keep it
+    }
+    _journey = null;
   }
 
   void _onPosition(Position pos) {
@@ -96,10 +116,29 @@ class PlacesTracker extends ChangeNotifier {
     current = here;
     path.add(here);
 
+    final j = _journey;
+    if (j != null) {
+      j.points.add(here);
+      JourneyStore.instance.upsert(j, persist: j.points.length % 10 == 0);
+    }
+
     for (final place in PlacesRepository.instance.places) {
       final d = _distance.as(LengthUnit.Meter, here, place.position);
       if (d <= geofenceMeters && _inside.add(place.id)) {
-        passed.add(PassedPlace(place, DateTime.now()));
+        final now = DateTime.now();
+        passed.add(PassedPlace(place, now));
+        if (j != null) {
+          j.places.add(
+            JourneyPlace(
+              slug: place.slug,
+              name: place.name,
+              category: place.category,
+              at: now,
+              position: place.position,
+            ),
+          );
+          JourneyStore.instance.upsert(j, persist: true);
+        }
         _notify(place);
         onPlacePassed?.call(place);
       } else if (d > geofenceMeters + _exitMargin) {

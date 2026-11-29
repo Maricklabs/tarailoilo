@@ -36,17 +36,23 @@ class EventDetailScreen extends ConsumerWidget {
     return EventsTheme(
       child: switch (feed) {
         AsyncData(:final value) => switch (value.byId(eventId)) {
-            final AppEvent event => _EventDetailView(event: event, allEvents: value.events),
-            null => const _Message(
-                child: EmptyView(message: 'This event is no longer available.', icon: Icons.event_busy),
-              ),
-          },
-        AsyncError(:final error) => _Message(
-            child: ErrorView(
-              message: 'Could not load this event.\n$error',
-              onRetry: () => ref.invalidate(eventsFeedProvider),
+          final AppEvent event => _EventDetailView(
+            event: event,
+            allEvents: value.events,
+          ),
+          null => const _Message(
+            child: EmptyView(
+              message: 'This event is no longer available.',
+              icon: Icons.event_busy,
             ),
           ),
+        },
+        AsyncError(:final error) => _Message(
+          child: ErrorView(
+            message: 'Could not load this event.\n$error',
+            onRetry: () => ref.invalidate(eventsFeedProvider),
+          ),
+        ),
         _ => const _Message(child: LoadingView()),
       },
     );
@@ -82,7 +88,9 @@ class _EventDetailView extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final similar = similarEvents(allEvents, event, DateTime.now());
-    final timeText = event.allDay ? 'All day' : formatTimeRange(event.startsAt, event.endsAt);
+    final timeText = event.allDay
+        ? 'All day'
+        : formatTimeRange(event.startsAt, event.endsAt);
 
     return Scaffold(
       body: Column(
@@ -96,18 +104,46 @@ class _EventDetailView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                   child: AspectRatio(
                     aspectRatio: 1.15,
-                    child: EventImagePlaceholder(category: event.category, size: double.infinity, iconSize: 96),
+                    child: EventImagePlaceholder(
+                      category: event.category,
+                      size: double.infinity,
+                      iconSize: 96,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 14),
                 _LocationPill(event: event),
                 const SizedBox(height: 14),
-                _InfoRow(Icons.calendar_today, formatDateRange(event.startsAt, event.endsAt)),
+                if (event.lat != null && event.lng != null) ...[
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => context.go(
+                        AppRoutes.mapTo(
+                          lat: event.lat!,
+                          lng: event.lng!,
+                          name: event.title,
+                        ),
+                      ),
+                      icon: const Icon(Icons.map_outlined),
+                      label: const Text('Show on map'),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                _InfoRow(
+                  Icons.calendar_today,
+                  formatDateRange(event.startsAt, event.endsAt),
+                ),
                 if (event.datesApproximate)
-                  const _InfoRow(Icons.info_outline,
-                      'Dates follow the usual yearly schedule and are subject to the official announcement.'),
-                if (event.organizer != null) _InfoRow(Icons.groups_outlined, event.organizer!),
-                if (event.price != null) _InfoRow(Icons.confirmation_number_outlined, event.price!),
+                  const _InfoRow(
+                    Icons.info_outline,
+                    'Dates follow the usual yearly schedule and are subject to the official announcement.',
+                  ),
+                if (event.organizer != null)
+                  _InfoRow(Icons.groups_outlined, event.organizer!),
+                if (event.price != null)
+                  _InfoRow(Icons.confirmation_number_outlined, event.price!),
                 if (event.aiFound) ...[
                   const SizedBox(height: 8),
                   const Row(children: [AiFoundBadge()]),
@@ -127,7 +163,10 @@ class _EventDetailView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Text(event.description ?? 'No description yet.', style: textTheme.bodyMedium),
+                Text(
+                  event.description ?? 'No description yet.',
+                  style: textTheme.bodyMedium,
+                ),
                 if (event.ticketLink != null || event.sourceUrl != null) ...[
                   const SizedBox(height: 12),
                   Wrap(
@@ -135,7 +174,8 @@ class _EventDetailView extends StatelessWidget {
                     children: [
                       if (event.ticketLink != null)
                         FilledButton.icon(
-                          onPressed: () => _openLink(context, event.ticketLink!),
+                          onPressed: () =>
+                              _openLink(context, event.ticketLink!),
                           icon: const Icon(Icons.local_activity),
                           label: const Text('Tickets'),
                         ),
@@ -149,7 +189,12 @@ class _EventDetailView extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 20),
-                Text('Similar Events', style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                Text(
+                  'Similar Events',
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 if (similar.isEmpty)
                   const Text('No similar events right now.')
@@ -157,10 +202,20 @@ class _EventDetailView extends StatelessWidget {
                   for (final e in similar)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: EventImagePlaceholder(category: e.category, size: 56, iconSize: 26),
-                      title: Text(e.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      leading: EventImagePlaceholder(
+                        category: e.category,
+                        size: 56,
+                        iconSize: 26,
+                      ),
+                      title: Text(
+                        e.title,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: Text(formatDateRange(e.startsAt, e.endsAt)),
-                      trailing: const Icon(Icons.chevron_right, color: EventsColors.orange),
+                      trailing: const Icon(
+                        Icons.chevron_right,
+                        color: EventsColors.orange,
+                      ),
                       onTap: () => context.push(AppRoutes.event(e.id)),
                     ),
               ],
@@ -174,9 +229,13 @@ class _EventDetailView extends StatelessWidget {
   /// Opens a link in the browser; shows a message if that fails.
   Future<void> _openLink(BuildContext context, String url) async {
     final uri = Uri.tryParse(url);
-    final ok = uri != null && await launchUrl(uri, mode: LaunchMode.externalApplication);
+    final ok =
+        uri != null &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open the link.')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Could not open the link.')));
     }
   }
 }
@@ -237,11 +296,19 @@ class _LocationPillState extends State<_LocationPill> {
       if (permission == LocationPermission.denied && askPermission) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.always || permission == LocationPermission.whileInUse) {
+      if (permission == LocationPermission.always ||
+          permission == LocationPermission.whileInUse) {
         final pos = await Geolocator.getCurrentPosition(
-          locationSettings: const LocationSettings(accuracy: LocationAccuracy.low),
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.low,
+          ),
         ).timeout(const Duration(seconds: 10));
-        final meters = haversineMeters(pos.latitude, pos.longitude, e.lat!, e.lng!);
+        final meters = haversineMeters(
+          pos.latitude,
+          pos.longitude,
+          e.lat!,
+          e.lng!,
+        );
         _distance = '${formatDistance(meters)} from your location';
       }
     } catch (_) {
@@ -274,11 +341,15 @@ class _LocationPillState extends State<_LocationPill> {
                     children: [
                       TextSpan(
                         text: e.venue ?? 'Venue TBA',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       if (canMeasure)
                         TextSpan(
-                          text: ' • ${_loading ? 'Finding distance...' : _distance ?? 'Tap to see distance'}',
+                          text:
+                              ' • ${_loading ? 'Finding distance...' : _distance ?? 'Tap to see distance'}',
                           style: const TextStyle(color: EventsColors.yellow),
                         ),
                     ],

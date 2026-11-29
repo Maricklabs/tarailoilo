@@ -23,6 +23,8 @@ import '../features/language/screens/phrase_detail_screen.dart';
 import '../features/language/screens/phrasebook_screen.dart';
 import '../features/map/screens/explore_map_screen.dart';
 import '../features/map/screens/landmark_detail_screen.dart';
+import '../features/map/screens/places_passed_screen.dart';
+import '../features/map/screens/route_detail_screen.dart';
 import '../features/profile/screens/profile_screen.dart';
 import '../features/scan/screens/scan_camera_screen.dart';
 import '../features/scan/screens/scan_result_screen.dart';
@@ -189,6 +191,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => LandmarkDetailScreen(
                       landmarkId: state.pathParameters['id']!,
                     ),
+                  ),
+                  GoRoute(
+                    path: 'places-passed',
+                    builder: (context, state) => const PlacesPassedScreen(),
+                  ),
+                  GoRoute(
+                    path: 'route/:id',
+                    builder: (context, state) =>
+                        RouteDetailScreen(routeId: state.pathParameters['id']!),
                   ),
                 ],
               ),

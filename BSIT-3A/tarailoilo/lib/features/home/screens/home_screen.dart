@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/routes.dart';
 import '../../../widgets/components.dart' show FloatingTata;
 import '../../../widgets/pages.dart' show Home;
@@ -35,9 +36,17 @@ class _HomeScreenState extends State<HomeScreen> {
               onAccount: () => context.push(AppRoutes.profile),
               onSeeAll: () => context.go(AppRoutes.events),
               onAsk: openChat,
+              onLens: () => context.push(AppRoutes.scan(mode: 'landmark')),
+              onJourney: () => context.go(AppRoutes.placesPassed),
+              onPhrasebook: () => context.go(AppRoutes.language),
             ),
           ),
-          FloatingTata(targetKey: _askKey, scroll: _scroll, enabled: true, onTap: openChat),
+          FloatingTata(
+            targetKey: _askKey,
+            scroll: _scroll,
+            enabled: true,
+            onTap: openChat,
+          ),
         ],
       ),
     );

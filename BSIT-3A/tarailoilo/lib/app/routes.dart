@@ -65,7 +65,10 @@ abstract final class AppRoutes {
     required double lat,
     required double lng,
     String? name,
-  }) => '$map?lat=$lat&lng=$lng&name=${Uri.encodeComponent(name ?? '')}';
+    bool showOnly = false,
+  }) =>
+      '$map?lat=$lat&lng=$lng&name=${Uri.encodeComponent(name ?? '')}'
+      '${showOnly ? '&show=1' : ''}';
 
   static String forItem(ContentItem it) => switch (it.type) {
     ContentType.landmark => landmark(it.slug ?? it.id),

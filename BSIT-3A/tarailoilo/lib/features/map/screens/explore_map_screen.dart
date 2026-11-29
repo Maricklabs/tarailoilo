@@ -262,9 +262,13 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
               children: [
                 const MapLegend(),
                 const SizedBox(height: 8),
-                PlaceFilterDropdown(
-                  value: _filter,
-                  onChanged: (v) => setState(() => _filter = v),
+                Row(
+                  children: [
+                    PlaceFilterDropdown(
+                      value: _filter,
+                      onChanged: (v) => setState(() => _filter = v),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -390,6 +394,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
                 for (final p in places) placeMarker(p, () => _openPlace(p)),
               ],
             ),
+
             if (_nav.active && _nav.target != null)
               MarkerLayer(
                 markers: [
