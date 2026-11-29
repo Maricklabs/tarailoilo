@@ -1,5 +1,7 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+
 import '/app/theme.dart';
 import '../widgets/anim.dart';
 import '../widgets/element_design.dart';
@@ -7,6 +9,7 @@ import 'components.dart';
 import '../data/content.dart';
 import 'detail_parts.dart';
 import 'icons.dart';
+import '../data/content_repository.dart';
 
 class Home extends StatefulWidget {
   const Home({
@@ -16,7 +19,7 @@ class Home extends StatefulWidget {
     required this.onOpen,
     required this.onAccount,
     required this.onSeeAll,
-    required this.onAsk,        
+    required this.onAsk,
   });
 
   final ScrollController scroll;
@@ -24,7 +27,7 @@ class Home extends StatefulWidget {
   final ValueChanged<ContentItem> onOpen;
   final VoidCallback onAccount;
   final VoidCallback onSeeAll;
-  final VoidCallback onAsk;     
+  final VoidCallback onAsk;
 
   @override
   State<Home> createState() => _HomeState();
@@ -33,6 +36,12 @@ class Home extends StatefulWidget {
 class _HomeState extends State<Home> {
   String? _sel;
   bool _searching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    ContentRepository.instance.start();
+  }
 
   void _toggle(String k) => setState(() => _sel = _sel == k ? null : k);
 
@@ -45,107 +54,168 @@ class _HomeState extends State<Home> {
     final small = screenW <= 520;
     final openW = small ? rowW - 62 : math.min(rowW - 162, 440.0);
     final compactAsk = small && _searching;
+    final repo = ContentRepository.instance;
 
-    return SingleChildScrollView(
-      controller: widget.scroll,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // hero + search row (the row overlaps the hero by 28px)
-          SizedBox(
-            height: heroH + 22,
-            child: Stack(
-              children: [
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: heroH,
-                  child: HeroCarousel(slides: kHeroSlides, height: heroH, onAccount: widget.onAccount),
-                ),
-                Positioned(
-                  top: heroH - 28,
-                  left: 16,
-                  right: 16,
-                  height: 50,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      DiscoverSearch(
-                        onOpen: widget.onOpen,
-                        onOpenChange: (v) => setState(() => _searching = v),
-                        openWidth: openW,
+    return ListenableBuilder(
+      listenable: repo,
+      builder: (context, _) {
+        final landmarks = repo.landmarks;
+        final foods = repo.foods;
+        final slides = repo.heroSlides;
+
+        return SingleChildScrollView(
+          controller: widget.scroll,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // hero + search row (the row overlaps the hero by 28px)
+              SizedBox(
+                height: heroH + 22,
+                child: Stack(
+                  children: [
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: heroH,
+                      child: HeroCarousel(
+                        slides: slides,
+                        height: heroH,
+                        onAccount: widget.onAccount,
                       ),
-                      const Spacer(),
-                    Container(key: widget.askKey, child: AskTata(compact: compactAsk, onPressed: widget.onAsk)),                    
+                    ),
+                    Positioned(
+                      top: heroH - 28,
+                      left: 16,
+                      right: 16,
+                      height: 50,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          DiscoverSearch(
+                            onOpen: widget.onOpen,
+                            onOpenChange: (v) => setState(() => _searching = v),
+                            openWidth: openW,
+                          ),
+                          const Spacer(),
+                          Container(
+                            key: widget.askKey,
+                            child: AskTata(
+                              compact: compactAsk,
+                              onPressed: widget.onAsk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // shortcuts
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: ShortcutTile(
+                          svg: Ic.camera,
+                          label: 'TARA LENS',
+                          active: _sel == 'lens',
+                          onTap: () => _toggle('lens'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ShortcutTile(
+                          svg: Ic.route,
+                          label: 'My Journey',
+                          active: _sel == 'journey',
+                          onTap: () => _toggle('journey'),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ShortcutTile(
+                          svg: Ic.language,
+                          label: 'Phrasebook',
+                          active: _sel == 'phrase',
+                          onTap: () => _toggle('phrase'),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          // shortcuts
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: ShortcutTile(svg: Ic.camera, label: 'TARA LENS', active: _sel == 'lens', onTap: () => _toggle('lens'))),
-                  const SizedBox(width: 12),
-                  Expanded(child: ShortcutTile(svg: Ic.route, label: 'My Journey', active: _sel == 'journey', onTap: () => _toggle('journey'))),
-                  const SizedBox(width: 12),
-                  Expanded(child: ShortcutTile(svg: Ic.language, label: 'Phrasebook', active: _sel == 'phrase', onTap: () => _toggle('phrase'))),
-                ],
               ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
-            child: Collection(title: 'Landmarks', items: kLandmarks, onOpen: widget.onOpen),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
-            child: Collection(title: 'Local Food', items: kFoods, onOpen: widget.onOpen),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Ongoing Events', style: jost(size: 22.4, weight: FontWeight.w600, color: AppColors.pur)),
-                const SizedBox(height: 14),
-                for (var i = 0; i < kEvents.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 14),
-                  Entrance(
-                    delay: Duration(milliseconds: i * 60),
-                    duration: const Duration(milliseconds: 450),
-                    curve: Curves.ease,
-                    from: const Offset(0, 12),
-                    child: EventCard(item: kEvents[i]),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Center(
-                  child: GlassButton(
-                    label: 'See All',
-                    color: GlassColor.deep,
-                    fit: true,
-                    onPressed: widget.onSeeAll,
-                  ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
+                child: Collection(
+                  title: 'Landmarks',
+                  items: landmarks,
+                  onOpen: widget.onOpen,
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
+                child: Collection(
+                  title: 'Local Food',
+                  items: foods,
+                  onOpen: widget.onOpen,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 30, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Ongoing Events',
+                      style: jost(
+                        size: 22.4,
+                        weight: FontWeight.w600,
+                        color: AppColors.pur,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (var i = 0; i < kEvents.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 14),
+                      Entrance(
+                        delay: Duration(milliseconds: i * 60),
+                        duration: const Duration(milliseconds: 450),
+                        curve: Curves.ease,
+                        from: const Offset(0, 12),
+                        child: EventCard(item: kEvents[i]),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    Center(
+                      child: GlassButton(
+                        label: 'See All',
+                        color: GlassColor.deep,
+                        fit: true,
+                        onPressed: widget.onSeeAll,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 110 + mq.padding.bottom),
+            ],
           ),
-          SizedBox(height: 110 + mq.padding.bottom),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class Detail extends StatefulWidget {
-  const Detail({super.key, required this.item, required this.onBack, required this.onOpen});
+  const Detail({
+    super.key,
+    required this.item,
+    required this.onBack,
+    required this.onOpen,
+  });
   final ContentItem item;
   final VoidCallback onBack;
   final ValueChanged<ContentItem> onOpen;
@@ -179,7 +249,9 @@ class _DetailState extends State<Detail> {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final related = getRelated(item, item.type == ContentType.food ? 4 : 3);
     final first = item.history.isNotEmpty ? item.history.first : '';
-    final rest = item.history.length > 1 ? item.history.sublist(1) : const <String>[];
+    final rest = item.history.length > 1
+        ? item.history.sublist(1)
+        : const <String>[];
     return Column(
       children: [
         DetailHeader(item: item, small: _small, onBack: widget.onBack),
@@ -194,10 +266,16 @@ class _DetailState extends State<Detail> {
                 HistoricalDescription(title: item.title, paragraph: first),
                 for (var k = 0; k < rest.length; k++)
                   PhotoSection(
-                    photo: item.gallery.length > k + 1 ? item.gallery[k + 1] : null,
+                    photo: item.gallery.length > k + 1
+                        ? item.gallery[k + 1]
+                        : null,
                     paragraph: rest[k],
                   ),
-                KeepDiscovering(item: item, related: related, onOpen: widget.onOpen),
+                KeepDiscovering(
+                  item: item,
+                  related: related,
+                  onOpen: widget.onOpen,
+                ),
               ],
             ),
           ),

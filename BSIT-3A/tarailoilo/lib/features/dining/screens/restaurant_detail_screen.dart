@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../data/dining_models.dart';
 import '../data/dining_repository.dart';
+import '../data/dining_repository_factory.dart';
 import '../widgets/dining_widgets.dart';
 
 /// S11 Restaurant.
@@ -14,12 +15,12 @@ class RestaurantDetailScreen extends StatefulWidget {
   const RestaurantDetailScreen({
     super.key,
     required this.restaurantId,
-    this.repository = const SampleDiningRepository(),
+    this.repository,
   });
 
   /// ID taken from the route path.
   final String restaurantId;
-  final DiningRepository repository;
+  final DiningRepository? repository;
 
   @override
   State<RestaurantDetailScreen> createState() => _RestaurantDetailScreenState();
@@ -36,7 +37,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
   late Future<_RestaurantBundle> _future = _load();
 
   Future<_RestaurantBundle> _load() async {
-    final repo = widget.repository;
+    final repo = widget.repository ?? resolveDiningRepository();
     final r = await repo.restaurantById(widget.restaurantId);
     if (r == null) return const _RestaurantBundle(null, []);
     return _RestaurantBundle(r, await repo.dishesServedBy(r.id));
@@ -81,7 +82,10 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = bundle.restaurant!;
     const h2 = TextStyle(
-        fontSize: 14, fontWeight: FontWeight.w800, color: DiningColors.purple);
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      color: DiningColors.purple,
+    );
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -109,16 +113,27 @@ class _Body extends StatelessWidget {
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: () => context.push(AppRoutes.map),
+                  onPressed: (r.latitude == null || r.longitude == null)
+                      ? null
+                      : () => context.go(
+                          AppRoutes.mapTo(
+                            lat: r.latitude!,
+                            lng: r.longitude!,
+                            name: r.name,
+                          ),
+                        ),
                   style: FilledButton.styleFrom(
-                      backgroundColor: DiningColors.purple),
+                    backgroundColor: DiningColors.purple,
+                  ),
                   icon: const Icon(Icons.directions, size: 18),
                   label: const Text('Directions'),
                 ),
               ),
               const SizedBox(width: 8),
               OutlinedButton.icon(
-                onPressed: () => context.push(AppRoutes.map),
+                onPressed: (r.latitude == null || r.longitude == null)
+                    ? null
+                    : () => context.go(AppRoutes.mapFocus(r.id)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: DiningColors.purple,
                   side: const BorderSide(color: DiningColors.border),
@@ -132,8 +147,10 @@ class _Body extends StatelessWidget {
           const Text('Dishes served', style: h2),
           const SizedBox(height: 8),
           if (bundle.dishes.isEmpty)
-            const Text('No dishes listed yet.',
-                style: TextStyle(fontSize: 12, color: DiningColors.body))
+            const Text(
+              'No dishes listed yet.',
+              style: TextStyle(fontSize: 12, color: DiningColors.body),
+            )
           else
             for (final d in bundle.dishes) _DishServed(dish: d, restaurant: r),
         ],
@@ -158,9 +175,10 @@ class _InfoRow extends StatelessWidget {
           Icon(icon, size: 16, color: DiningColors.purple),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(text,
-                style: const TextStyle(
-                    fontSize: 12, color: DiningColors.body)),
+            child: Text(
+              text,
+              style: const TextStyle(fontSize: 12, color: DiningColors.body),
+            ),
           ),
         ],
       ),
@@ -189,7 +207,8 @@ class _DishServed extends StatelessWidget {
       final list = declaration.allergens.isEmpty
           ? 'none listed'
           : declaration.allergens.join(', ');
-      allergenText = 'Declared by ${restaurant.name} as of '
+      allergenText =
+          'Declared by ${restaurant.name} as of '
           '${AllergenPanel.formatDate(declaration.declaredOn)}: $list';
     }
 
@@ -232,13 +251,18 @@ class _DishServed extends StatelessWidget {
                       Text(
                         allergenText,
                         style: const TextStyle(
-                            fontSize: 10, color: DiningColors.body),
+                          fontSize: 10,
+                          color: DiningColors.body,
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right,
-                    size: 20, color: DiningColors.purple),
+                const Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: DiningColors.purple,
+                ),
               ],
             ),
           ),

@@ -20,8 +20,6 @@ abstract class DiningRepository {
 class SampleDiningRepository implements DiningRepository {
   const SampleDiningRepository();
 
-  static final _declared = DateTime(2026, 10, 1);
-
   static final List<Dish> _dishes = [
     Dish(
       id: 'la-paz-batchoy',
@@ -39,14 +37,7 @@ class SampleDiningRepository implements DiningRepository {
           'Though another account traces the origin of Batchoy from Chinese '
           'history, this is yet to be proven.',
       ingredients: ['Noodles', 'Pork/beef', 'Innards', 'Chicken'],
-      declarations: [
-        AllergenDeclaration(
-          restaurantId: 'teds-batchoy',
-          restaurantName: "Ted's Batchoy",
-          declaredOn: _declared,
-          allergens: ['Wheat', 'Shellfish'],
-        ),
-      ],
+      declarations: [],
       restaurantIds: ['teds-batchoy', 'robertos'],
       isIloiloFavorite: true,
     ),
@@ -121,13 +112,18 @@ class SampleDiningRepository implements DiningRepository {
   Future<DiningSearchResult> search(String query) {
     final q = query.trim().toLowerCase();
     bool hit(String s) => q.isEmpty || s.toLowerCase().contains(q);
-    return _delay(DiningSearchResult(
-      dishes: _dishes
-          .where((d) => hit(d.name) || hit(d.tagline) || d.ingredients.any(hit))
-          .toList(),
-      restaurants:
-          _restaurants.where((r) => hit(r.name) || hit(r.cuisine)).toList(),
-    ));
+    return _delay(
+      DiningSearchResult(
+        dishes: _dishes
+            .where(
+              (d) => hit(d.name) || hit(d.tagline) || d.ingredients.any(hit),
+            )
+            .toList(),
+        restaurants: _restaurants
+            .where((r) => hit(r.name) || hit(r.cuisine))
+            .toList(),
+      ),
+    );
   }
 
   @override
@@ -139,8 +135,8 @@ class SampleDiningRepository implements DiningRepository {
       _delay(_restaurants.where((r) => r.id == id).firstOrNull);
 
   @override
-  Future<List<Restaurant>> restaurantsServing(String dishId) => _delay(
-      _restaurants.where((r) => r.dishIds.contains(dishId)).toList());
+  Future<List<Restaurant>> restaurantsServing(String dishId) =>
+      _delay(_restaurants.where((r) => r.dishIds.contains(dishId)).toList());
 
   @override
   Future<List<Dish>> dishesServedBy(String restaurantId) {

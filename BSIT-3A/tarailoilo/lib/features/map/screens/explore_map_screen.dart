@@ -3,7 +3,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/routes.dart';
@@ -11,9 +10,9 @@ import '../controllers/places_tracker.dart';
 import '../controllers/route_navigator.dart';
 import '../../../data/iloilo_places.dart';
 import '../../../data/offline_map_service.dart';
-import '../../../data/contentful_config.dart';
 import '../../../data/places_repository.dart';
 import '../widgets/explore_map_widgets.dart';
+import '../../../data/remote/supabase_service.dart';
 
 class ExploreMapScreen extends StatefulWidget {
   const ExploreMapScreen({
@@ -100,8 +99,10 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
     _repo.removeListener(_onRepoChanged);
     _nav.removeListener(_onNavChanged);
     _tracker.removeListener(_onTrackerChanged);
-    if (_tracker.onPlacePassed == _showPassedBanner)
+    if (_tracker.onPlacePassed == _showPassedBanner) {
       _tracker.onPlacePassed = null;
+    }
+    _repo.stopAutoRefresh();
     _mapController.dispose();
     super.dispose();
   }
@@ -293,10 +294,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
   Widget _statusBanner() {
     String? text;
     Widget? action;
-    if (!ContentfulConfig.isConfigured) {
-      text =
-          'Contentful keys are not set. Run with --dart-define=CONTENTFUL_SPACE_ID=… '
-          'and --dart-define=CONTENTFUL_TOKEN=…';
+    if (!SupabaseService.isReady && _repo.places.isEmpty) {
+      text = 'Places come from Supabase, which is not configured';
     } else if (_repo.places.isEmpty && _repo.syncing) {
       text = 'Loading places…';
     } else if (_repo.places.isEmpty) {

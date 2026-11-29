@@ -17,7 +17,9 @@ class LandmarkDetailScreen extends StatefulWidget {
 
 class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
   final _repo = PlacesRepository.instance;
-  late final Future<void> _load = _repo.loadCached();
+  late final Future<void> _load = _repo.loadCached().then((_) {
+    if (_repo.bySlug(widget.landmarkId) == null) _repo.refresh();
+  });
 
   @override
   Widget build(BuildContext context) {

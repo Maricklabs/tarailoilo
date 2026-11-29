@@ -307,7 +307,13 @@ void showPlaceDetailsSheet(
                     child: OutlinedButton(
                       onPressed: () {
                         Navigator.pop(sheetContext);
-                        context.push(AppRoutes.landmark(p.slug)); // S15
+                        if (p.fromDining) {
+                          context.go(
+                            AppRoutes.restaurant(p.slug),
+                          ); // S11 (Dining tab)
+                        } else {
+                          context.push(AppRoutes.landmark(p.slug)); // S15
+                        } // S15
                       },
                       child: const Text('Full details'),
                     ),

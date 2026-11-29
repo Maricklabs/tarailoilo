@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../data/dining_models.dart';
 import '../data/dining_repository.dart';
+import '../data/dining_repository_factory.dart';
 import '../widgets/dining_widgets.dart';
 
 enum _DiningFilter { all, localFood, restaurants }
@@ -15,18 +16,18 @@ enum _DiningFilter { all, localFood, restaurants }
 /// Search + filter chips, "Taste Iloilo" dishes and "Places to try"
 /// restaurants. The camera button opens the scanner (S12) in dish mode.
 class DiningScreen extends StatefulWidget {
-  const DiningScreen({
-    super.key,
-    this.repository = const SampleDiningRepository(),
-  });
+  const DiningScreen({super.key, this.repository});
 
-  final DiningRepository repository;
+  /// Override in tests. Defaults to [resolveDiningRepository].
+  final DiningRepository? repository;
 
   @override
   State<DiningScreen> createState() => _DiningScreenState();
 }
 
 class _DiningScreenState extends State<DiningScreen> {
+  late final DiningRepository _repo =
+      widget.repository ?? resolveDiningRepository();
   final _controller = TextEditingController();
   Timer? _debounce;
   _DiningFilter _filter = _DiningFilter.all;
@@ -56,7 +57,7 @@ class _DiningScreenState extends State<DiningScreen> {
       _error = null;
     });
     try {
-      final r = await widget.repository.search(query);
+      final r = await _repo.search(query);
       if (!mounted || id != _requestId) return;
       setState(() {
         _result = r;
@@ -105,8 +106,10 @@ class _DiningScreenState extends State<DiningScreen> {
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    final visibleDishes = _filter != _DiningFilter.restaurants && result.dishes.isNotEmpty;
-    final visiblePlaces = _filter != _DiningFilter.localFood && result.restaurants.isNotEmpty;
+    final visibleDishes =
+        _filter != _DiningFilter.restaurants && result.dishes.isNotEmpty;
+    final visiblePlaces =
+        _filter != _DiningFilter.localFood && result.restaurants.isNotEmpty;
     if (!visibleDishes && !visiblePlaces) {
       final q = _controller.text.trim();
       return DiningMessage(
@@ -177,9 +180,9 @@ class _SearchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder border(Color c) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(24),
-          borderSide: BorderSide(color: c),
-        );
+      borderRadius: BorderRadius.circular(24),
+      borderSide: BorderSide(color: c),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Row(
@@ -197,7 +200,11 @@ class _SearchRow extends StatelessWidget {
                 hintStyle: const TextStyle(fontSize: 13, color: Colors.black45),
                 filled: true,
                 fillColor: Colors.white,
-                prefixIcon: const Icon(Icons.search, size: 18, color: DiningColors.purple),
+                prefixIcon: const Icon(
+                  Icons.search,
+                  size: 18,
+                  color: DiningColors.purple,
+                ),
                 suffixIcon: ValueListenableBuilder<TextEditingValue>(
                   valueListenable: controller,
                   builder: (_, v, __) => v.text.isEmpty
@@ -303,16 +310,14 @@ class _Results extends StatelessWidget {
             onSeeAll: preview ? () => onFilter(_DiningFilter.localFood) : null,
           ),
           for (final d in dishes)
-            DishCard(
-              dish: d,
-              onTap: () => context.push(AppRoutes.dish(d.id)),
-            ),
+            DishCard(dish: d, onTap: () => context.push(AppRoutes.dish(d.id))),
         ],
         if (showPlaces && result.restaurants.isNotEmpty) ...[
           SectionHeader(
             'Places to try',
-            onSeeAll:
-                preview ? () => onFilter(_DiningFilter.restaurants) : null,
+            onSeeAll: preview
+                ? () => onFilter(_DiningFilter.restaurants)
+                : null,
           ),
           for (final r in places)
             DiningListTile(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/routes.dart';
 import '../data/dining_models.dart';
 import '../data/dining_repository.dart';
+import '../data/dining_repository_factory.dart';
 import '../widgets/dining_widgets.dart';
 
 /// S10 Dish Detail.
@@ -12,15 +13,11 @@ import '../widgets/dining_widgets.dart';
 /// [restaurant] as of [date]", never presented as safe to eat. Restaurants
 /// serving the dish link to S11 and the map.
 class DishDetailScreen extends StatefulWidget {
-  const DishDetailScreen({
-    super.key,
-    required this.dishId,
-    this.repository = const SampleDiningRepository(),
-  });
+  const DishDetailScreen({super.key, required this.dishId, this.repository});
 
   /// ID taken from the route path.
   final String dishId;
-  final DiningRepository repository;
+  final DiningRepository? repository;
 
   @override
   State<DishDetailScreen> createState() => _DishDetailScreenState();
@@ -31,7 +28,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
   bool _saved = false; // TODO: wire to the favourites store.
 
   Future<_DishBundle> _load() async {
-    final repo = widget.repository;
+    final repo = widget.repository ?? resolveDiningRepository();
     final dish = await repo.dishById(widget.dishId);
     if (dish == null) return const _DishBundle.missing();
     final results = await Future.wait([
@@ -95,9 +92,9 @@ class _DishBundle {
   }) : dish = dish;
 
   const _DishBundle.missing()
-      : dish = null,
-        restaurants = const [],
-        others = const [];
+    : dish = null,
+      restaurants = const [],
+      others = const [];
 
   final Dish? dish;
   final List<Restaurant> restaurants;
@@ -116,7 +113,10 @@ class _LocateChip extends StatelessWidget {
       avatar: const Icon(Icons.location_on, size: 14, color: Colors.white),
       label: const Text('Locate in Maps'),
       labelStyle: const TextStyle(
-          fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white),
+        fontSize: 10,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
       backgroundColor: DiningColors.purple,
       side: BorderSide.none,
       visualDensity: VisualDensity.compact,
@@ -139,9 +139,11 @@ class _Body extends StatelessWidget {
   Widget build(BuildContext context) {
     final dish = bundle.dish!;
     const h2 = TextStyle(
-        fontSize: 14, fontWeight: FontWeight.w800, color: DiningColors.purple);
-    const body =
-        TextStyle(fontSize: 12, height: 1.5, color: DiningColors.body);
+      fontSize: 14,
+      fontWeight: FontWeight.w800,
+      color: DiningColors.purple,
+    );
+    const body = TextStyle(fontSize: 12, height: 1.5, color: DiningColors.body);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -153,9 +155,10 @@ class _Body extends StatelessWidget {
               AspectRatio(
                 aspectRatio: 16 / 10,
                 child: DiningImage(
-                    url: dish.imageUrl,
-                    borderRadius: 16,
-                    width: double.infinity),
+                  url: dish.imageUrl,
+                  borderRadius: 16,
+                  width: double.infinity,
+                ),
               ),
               Positioned(
                 top: 8,
@@ -168,8 +171,10 @@ class _Body extends StatelessWidget {
                     foregroundColor: DiningColors.purple,
                     minimumSize: const Size(32, 32),
                   ),
-                  icon: Icon(saved ? Icons.favorite : Icons.favorite_border,
-                      size: 16),
+                  icon: Icon(
+                    saved ? Icons.favorite : Icons.favorite_border,
+                    size: 16,
+                  ),
                 ),
               ),
             ],
@@ -190,7 +195,9 @@ class _Body extends StatelessWidget {
                   Chip(
                     label: Text(i),
                     labelStyle: const TextStyle(
-                        fontSize: 11, color: DiningColors.purpleDark),
+                      fontSize: 11,
+                      color: DiningColors.purpleDark,
+                    ),
                     backgroundColor: DiningColors.chipTint,
                     side: BorderSide.none,
                     visualDensity: VisualDensity.compact,
@@ -210,12 +217,12 @@ class _Body extends StatelessWidget {
             const SizedBox(height: 6),
             for (final r in bundle.restaurants)
               DiningListTile(
-                      horizontalPadding: 0,
-                      title: r.name,
-                      subtitle: r.address,
-                      imageUrl: r.imageUrl,
-                      onTap: () => context.push(AppRoutes.restaurant(r.id)),
-                    ),
+                horizontalPadding: 0,
+                title: r.name,
+                subtitle: r.address,
+                imageUrl: r.imageUrl,
+                onTap: () => context.push(AppRoutes.restaurant(r.id)),
+              ),
           ],
           if (bundle.others.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -223,13 +230,13 @@ class _Body extends StatelessWidget {
             const SizedBox(height: 6),
             for (final d in bundle.others)
               DiningListTile(
-                    horizontalPadding: 0,
-                    title: d.name,
-                    subtitle: d.tagline,
-                    imageUrl: d.imageUrl,
-                    icon: Icons.ramen_dining,
-                    onTap: () => context.push(AppRoutes.dish(d.id)),
-                  ),
+                horizontalPadding: 0,
+                title: d.name,
+                subtitle: d.tagline,
+                imageUrl: d.imageUrl,
+                icon: Icons.ramen_dining,
+                onTap: () => context.push(AppRoutes.dish(d.id)),
+              ),
           ],
         ],
       ),

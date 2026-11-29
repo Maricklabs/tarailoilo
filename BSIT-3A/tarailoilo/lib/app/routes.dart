@@ -68,7 +68,7 @@ abstract final class AppRoutes {
   }) => '$map?lat=$lat&lng=$lng&name=${Uri.encodeComponent(name ?? '')}';
 
   static String forItem(ContentItem it) => switch (it.type) {
-    ContentType.landmark => landmark(it.id),
+    ContentType.landmark => landmark(it.slug ?? it.id),
     ContentType.food => dish(it.id),
     ContentType.event => event(it.id),
   };

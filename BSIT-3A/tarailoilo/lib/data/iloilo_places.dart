@@ -41,6 +41,7 @@ class Place {
     this.description = '',
     this.history = '',
     this.imageUrl,
+    this.fromDining = false,
   });
 
   final String slug;
@@ -50,6 +51,7 @@ class Place {
   final String description;
   final String history;
   final String? imageUrl;
+  final bool fromDining;
 
   //So the past code still works
   String get id => slug;
@@ -63,6 +65,7 @@ class Place {
     'description': description,
     'history': history,
     'imageUrl': imageUrl,
+    'fromDining': fromDining,
   };
   factory Place.fromJson(Map<String, dynamic> j) => Place(
     slug: j['slug'] as String,
@@ -78,42 +81,8 @@ class Place {
     description: (j['description'] as String?) ?? '',
     history: (j['history'] as String?) ?? '',
     imageUrl: j['imageUrl'] as String?,
+    fromDining: j['fromDining'] == true,
   );
-
-  static Place? fromContentful(
-    Map<String, dynamic> item,
-    Map<String, String> assetUrls,
-  ) {
-    final f = item['fields'];
-    if (f is! Map<String, dynamic>) return null;
-
-    final loc = f['location'];
-    if (loc is! Map) return null;
-    final lat = (loc['lat'] as num?)?.toDouble();
-    final lng = (loc['lon'] as num?)?.toDouble();
-    final name = f['name'] as String?;
-    if (lat == null || lng == null || name == null || name.trim().isEmpty)
-      return null;
-
-    final sysId = (item['sys'] as Map?)?['id'] as String?;
-    final slug = (f['slug'] as String?)?.trim();
-
-    String? imageUrl;
-    final img = f['image'];
-    if (img is Map) {
-      imageUrl = assetUrls[(img['sys'] as Map?)?['id']];
-    }
-
-    return Place(
-      slug: (slug == null || slug.isEmpty) ? (sysId ?? name) : slug,
-      name: name.trim(),
-      category: placeCategoryFromString(f['category'] as String?),
-      position: LatLng(lat, lng),
-      description: _plain(f['description']).trim(),
-      history: _plain(f['history']).trim(),
-      imageUrl: imageUrl,
-    );
-  }
 }
 
 String _plain(dynamic v) {

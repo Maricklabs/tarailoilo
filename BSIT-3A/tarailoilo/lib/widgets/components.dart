@@ -1,21 +1,25 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/material.dart';
 import 'package:visibility_detector/visibility_detector.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+
 import '/app/theme.dart';
 import '../widgets/anim.dart';
 import '../widgets/element_design.dart';
 import '../data/content.dart';
+import '../data/content_repository.dart';
 import 'icons.dart';
 
 Widget tataImage(double size) => Image.asset(
-      assetImg('tata'),
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-    );
+  assetImg('tata'),
+  width: size,
+  height: size,
+  fit: BoxFit.contain,
+  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+);
 
 /* ------------------------------------------------------------------ Photo */
 
@@ -39,42 +43,70 @@ class Photo extends StatelessWidget {
   final double radius;
 
   Widget _ph() => const DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFF9E3F1), Color(0xFFE7B6D5)],
-          ),
-        ),
-      );
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFF9E3F1), Color(0xFFE7B6D5)],
+      ),
+    ),
+  );
+
+  static bool _isUrl(String s) =>
+      s.startsWith('http://') || s.startsWith('https://');
 
   @override
   Widget build(BuildContext context) {
+    final path = (src == null || src!.trim().isEmpty) ? null : src!.trim();
     Widget child;
     if (natural) {
       final ph = AspectRatio(aspectRatio: aspectRatio ?? 16 / 9, child: _ph());
-      child = src == null
-          ? ph
-          : Image.asset(
-              contentSrc(src!),
-              width: double.infinity,
-              fit: BoxFit.fitWidth,
-              semanticLabel: alt,
-              errorBuilder: (_, __, ___) => ph,
-            );
+      if (path == null) {
+        child = ph;
+      } else if (_isUrl(path)) {
+        child = CachedNetworkImage(
+          imageUrl: path,
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+          placeholder: (_, __) => ph,
+          errorWidget: (_, __, ___) => ph,
+        );
+      } else {
+        child = Image.asset(
+          contentSrc(path),
+          width: double.infinity,
+          fit: BoxFit.fitWidth,
+          semanticLabel: alt,
+          errorBuilder: (_, __, ___) => ph,
+        );
+      }
     } else {
-      final inner = src == null
-          ? _ph()
-          : Image.asset(
-              contentSrc(src!),
-              fit: BoxFit.cover,
-              semanticLabel: alt,
-              errorBuilder: (_, __, ___) => _ph(),
-            );
+      final Widget inner;
+      if (path == null) {
+        inner = _ph();
+      } else if (_isUrl(path)) {
+        inner = CachedNetworkImage(
+          imageUrl: path,
+          fit: BoxFit.cover,
+          placeholder: (_, __) => _ph(),
+          errorWidget: (_, __, ___) => _ph(),
+        );
+      } else {
+        inner = Image.asset(
+          contentSrc(src!),
+          fit: BoxFit.cover,
+          semanticLabel: alt,
+          errorBuilder: (_, __, ___) => _ph(),
+        );
+      }
       final filled = SizedBox.expand(child: inner);
-      child = aspectRatio != null ? AspectRatio(aspectRatio: aspectRatio!, child: filled) : filled;
+      child = aspectRatio != null
+          ? AspectRatio(aspectRatio: aspectRatio!, child: filled)
+          : filled;
     }
-    return radius > 0 ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: child) : child;
+    return radius > 0
+        ? ClipRRect(borderRadius: BorderRadius.circular(radius), child: child)
+        : child;
   }
 }
 
@@ -98,7 +130,8 @@ class _RevealState extends State<Reveal> {
     return VisibilityDetector(
       key: _vkey,
       onVisibilityChanged: (info) {
-        if (!_on && info.visibleFraction >= 0.12 && mounted) setState(() => _on = true);
+        if (!_on && info.visibleFraction >= 0.12 && mounted)
+          setState(() => _on = true);
       },
       child: AnimatedOpacity(
         opacity: _on ? 1 : 0,
@@ -119,7 +152,12 @@ class _RevealState extends State<Reveal> {
 
 /// Card for landmarks, food and related items (touchdown -> purple -> open).
 class PressCard extends StatefulWidget {
-  const PressCard({super.key, required this.item, this.onOpen, this.extra = const []});
+  const PressCard({
+    super.key,
+    required this.item,
+    this.onOpen,
+    this.extra = const [],
+  });
   final ContentItem item;
   final ValueChanged<ContentItem>? onOpen;
   final List<Widget> extra;
@@ -161,9 +199,16 @@ class _PressCardState extends State<PressCard> {
           decoration: BoxDecoration(
             color: on ? AppColors.pur : Colors.white,
             borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: on ? AppColors.pur : rgba(205, 123, 180, .55), width: 1.5),
+            border: Border.all(
+              color: on ? AppColors.pur : rgba(205, 123, 180, .55),
+              width: 1.5,
+            ),
             boxShadow: [
-              BoxShadow(color: rgba(165, 70, 136, .13), blurRadius: 18, offset: const Offset(0, 6)),
+              BoxShadow(
+                color: rgba(165, 70, 136, .13),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
             ],
           ),
           child: Column(
@@ -178,19 +223,31 @@ class _PressCardState extends State<PressCard> {
                   children: [
                     AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 300),
-                      style: jost(size: 16, weight: FontWeight.w600, height: 1.25, color: on ? Colors.white : Colors.black),
+                      style: jost(
+                        size: 16,
+                        weight: FontWeight.w600,
+                        height: 1.25,
+                        color: on ? Colors.white : Colors.black,
+                      ),
                       child: Text(item.name),
                     ),
                     const SizedBox(height: 4),
                     AnimatedDefaultTextStyle(
                       duration: const Duration(milliseconds: 300),
                       style: jost(size: 13.6, height: 1.4, color: soft),
-                      child: Text(item.short, maxLines: 2, overflow: TextOverflow.ellipsis),
+                      child: Text(
+                        item.short,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     for (final w in widget.extra) ...[
                       const SizedBox(height: 4),
                       DefaultTextStyle.merge(
-                        style: jost(size: 12.48, color: on ? rgba(255, 255, 255, .85) : AppColors.pur),
+                        style: jost(
+                          size: 12.48,
+                          color: on ? rgba(255, 255, 255, .85) : AppColors.pur,
+                        ),
                         child: w,
                       ),
                     ],
@@ -212,9 +269,9 @@ class EventCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget small(String t) => Padding(
-          padding: const EdgeInsets.only(top: 4),
-          child: Text(t, style: jost(size: 12.48, color: AppColors.pur)),
-        );
+      padding: const EdgeInsets.only(top: 4),
+      child: Text(t, style: jost(size: 12.48, color: AppColors.pur)),
+    );
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -222,7 +279,11 @@ class EventCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: rgba(205, 123, 180, .55), width: 1.5),
         boxShadow: [
-          BoxShadow(color: rgba(165, 70, 136, .13), blurRadius: 18, offset: const Offset(0, 6)),
+          BoxShadow(
+            color: rgba(165, 70, 136, .13),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
         ],
       ),
       child: Column(
@@ -234,7 +295,10 @@ class EventCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.name, style: jost(size: 16, weight: FontWeight.w600, height: 1.25)),
+                Text(
+                  item.name,
+                  style: jost(size: 16, weight: FontWeight.w600, height: 1.25),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   item.short,
@@ -277,7 +341,10 @@ class CardSnapPhysics extends ScrollPhysics {
   }
 
   @override
-  Simulation? createBallisticSimulation(ScrollMetrics position, double velocity) {
+  Simulation? createBallisticSimulation(
+    ScrollMetrics position,
+    double velocity,
+  ) {
     if ((velocity <= 0.0 && position.pixels <= position.minScrollExtent) ||
         (velocity >= 0.0 && position.pixels >= position.maxScrollExtent)) {
       return super.createBallisticSimulation(position, velocity);
@@ -285,7 +352,13 @@ class CardSnapPhysics extends ScrollPhysics {
     final tol = toleranceFor(position);
     final target = _target(position, velocity, tol);
     if (target != position.pixels) {
-      return ScrollSpringSimulation(spring, position.pixels, target, velocity, tolerance: tol);
+      return ScrollSpringSimulation(
+        spring,
+        position.pixels,
+        target,
+        velocity,
+        tolerance: tol,
+      );
     }
     return null;
   }
@@ -334,7 +407,12 @@ class _ArrowButtonState extends State<_ArrowButton> {
 /// Heading + arrow over a horizontal carousel. Arrow = swipe forward by 2 cards
 /// (wraps to the start); users can also swipe.
 class Collection extends StatefulWidget {
-  const Collection({super.key, required this.title, required this.items, required this.onOpen});
+  const Collection({
+    super.key,
+    required this.title,
+    required this.items,
+    required this.onOpen,
+  });
   final String title;
   final List<ContentItem> items;
   final ValueChanged<ContentItem> onOpen;
@@ -356,59 +434,81 @@ class _CollectionState extends State<Collection> {
     if (!_c.hasClients) return;
     final p = _c.position;
     final atEnd = p.pixels >= p.maxScrollExtent - 4;
-    final target = atEnd ? 0.0 : (p.pixels + p.viewportDimension + 14).clamp(0.0, p.maxScrollExtent).toDouble();
-    _c.animateTo(target, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+    final target = atEnd
+        ? 0.0
+        : (p.pixels + p.viewportDimension + 14)
+              .clamp(0.0, p.maxScrollExtent)
+              .toDouble();
+    _c.animateTo(
+      target,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeInOut,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, cons) {
-      final cardW = (cons.maxWidth - 4 - 14) / 2; // 2 cards + gap inside the 2px side padding
-      final n = widget.items.length;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(widget.title, style: jost(size: 22.4, weight: FontWeight.w600, color: AppColors.pur)),
-              const SizedBox(width: 10),
-              Semantics(
-                button: true,
-                label: 'Show next ${widget.title}',
-                child: _ArrowButton(onTap: _next),
-              ),
-            ],
-          ),
-          SingleChildScrollView(
-            controller: _c,
-            scrollDirection: Axis.horizontal,
-            physics: CardSnapPhysics(itemExtent: cardW + 14),
-            padding: const EdgeInsets.fromLTRB(2, 14, 2, 12),
-            child: IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (var i = 0; i < n; i++)
-                    Padding(
-                      padding: EdgeInsets.only(right: i == n - 1 ? 0 : 14),
-                      child: SizedBox(
-                        width: cardW,
-                        child: Entrance(
-                          delay: Duration(milliseconds: i * 70),
-                          duration: const Duration(milliseconds: 550),
-                          curve: kEase,
-                          from: const Offset(60, 0),
-                          child: PressCard(item: widget.items[i], onOpen: widget.onOpen),
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final cardW =
+            (cons.maxWidth - 4 - 14) /
+            2; // 2 cards + gap inside the 2px side padding
+        final n = widget.items.length;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  widget.title,
+                  style: jost(
+                    size: 22.4,
+                    weight: FontWeight.w600,
+                    color: AppColors.pur,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Semantics(
+                  button: true,
+                  label: 'Show next ${widget.title}',
+                  child: _ArrowButton(onTap: _next),
+                ),
+              ],
+            ),
+            SingleChildScrollView(
+              controller: _c,
+              scrollDirection: Axis.horizontal,
+              physics: CardSnapPhysics(itemExtent: cardW + 14),
+              padding: const EdgeInsets.fromLTRB(2, 14, 2, 12),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      Padding(
+                        padding: EdgeInsets.only(right: i == n - 1 ? 0 : 14),
+                        child: SizedBox(
+                          width: cardW,
+                          child: Entrance(
+                            delay: Duration(milliseconds: i * 70),
+                            duration: const Duration(milliseconds: 550),
+                            curve: kEase,
+                            from: const Offset(60, 0),
+                            child: PressCard(
+                              item: widget.items[i],
+                              onOpen: widget.onOpen,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      );
-    });
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -452,7 +552,11 @@ class _AccountButtonState extends State<AccountButton> {
                   border: Border.all(color: AppColors.pur, width: 2),
                 ),
                 child: Center(
-                  child: Icn(Ic.user, size: 22, color: _down ? Colors.white : AppColors.pur),
+                  child: Icn(
+                    Ic.user,
+                    size: 22,
+                    color: _down ? Colors.white : AppColors.pur,
+                  ),
                 ),
               ),
             ),
@@ -464,7 +568,12 @@ class _AccountButtonState extends State<AccountButton> {
 }
 
 class HeroCarousel extends StatefulWidget {
-  const HeroCarousel({super.key, required this.slides, required this.height, required this.onAccount});
+  const HeroCarousel({
+    super.key,
+    required this.slides,
+    required this.height,
+    required this.onAccount,
+  });
   final List<HeroSlide> slides;
   final double height;
   final VoidCallback onAccount;
@@ -511,14 +620,15 @@ class _HeroCarouselState extends State<HeroCarousel> {
           fit: StackFit.expand,
           children: [
             const ColoredBox(color: Color(0xFFF3D3E7)),
-            PageView.builder(
-              controller: _pc,
-              physics: const NeverScrollableScrollPhysics(),
-              itemBuilder: (context, i) {
-                final s = widget.slides[i % n];
-                return Photo(src: s.image, alt: s.name);
-              },
-            ),
+            if (n > 0)
+              PageView.builder(
+                controller: _pc,
+                physics: const NeverScrollableScrollPhysics(),
+                itemBuilder: (context, i) {
+                  final s = widget.slides[i % n];
+                  return Photo(src: s.image, alt: s.name);
+                },
+              ),
             DecoratedBox(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -548,12 +658,22 @@ class _HeroCarouselState extends State<HeroCarousel> {
                 children: [
                   Text(
                     'TARA ILOILO | Iloilo discovery',
-                    style: jost(size: 12.48, weight: FontWeight.w600, letterSpacing: 1.0, color: AppColors.pur),
+                    style: jost(
+                      size: 12.48,
+                      weight: FontWeight.w600,
+                      letterSpacing: 1.0,
+                      color: AppColors.pur,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Explore Iloilo',
-                    style: jost(size: h1, weight: FontWeight.w700, height: 1.05, color: AppColors.deep),
+                    style: jost(
+                      size: h1,
+                      weight: FontWeight.w700,
+                      height: 1.05,
+                      color: AppColors.deep,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -596,7 +716,9 @@ class _DiscoverSearchState extends State<DiscoverSearch> {
   bool _lastOpen = false;
 
   bool get _open => _focus.hasFocus || _q.text.isNotEmpty;
-  List<ContentItem> get _results => _q.text.trim().isEmpty ? const [] : searchContent(_q.text);
+  List<ContentItem> get _results => _q.text.trim().isEmpty
+      ? const []
+      : ContentRepository.instance.search(_q.text);
 
   @override
   void initState() {
@@ -641,10 +763,10 @@ class _DiscoverSearchState extends State<DiscoverSearch> {
   }
 
   String _typeLabel(ContentItem r) => switch (r.type) {
-        ContentType.event => 'Event',
-        ContentType.food => 'Local Food',
-        ContentType.landmark => 'Landmark',
-      };
+    ContentType.event => 'Event',
+    ContentType.food => 'Local Food',
+    ContentType.landmark => 'Landmark',
+  };
 
   Widget _buildList(BuildContext context) {
     final results = _results;
@@ -668,15 +790,25 @@ class _DiscoverSearchState extends State<DiscoverSearch> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AppColors.lite, width: 1),
                 boxShadow: [
-                  BoxShadow(color: rgba(121, 32, 94, .2), blurRadius: 30, offset: const Offset(0, 14)),
+                  BoxShadow(
+                    color: rgba(121, 32, 94, .2),
+                    blurRadius: 30,
+                    offset: const Offset(0, 14),
+                  ),
                 ],
               ),
               child: Material(
                 type: MaterialType.transparency,
                 child: results.isEmpty
                     ? Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        child: Text('No matches yet', style: jost(size: 14.4, color: AppColors.soft)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        child: Text(
+                          'No matches yet',
+                          style: jost(size: 14.4, color: AppColors.soft),
+                        ),
                       )
                     : ListView(
                         shrinkWrap: true,
@@ -687,18 +819,32 @@ class _DiscoverSearchState extends State<DiscoverSearch> {
                               borderRadius: BorderRadius.circular(12),
                               onTap: () => _pick(r),
                               child: Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
                                 child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Flexible(
                                       child: Text(
                                         r.name,
-                                        style: jost(size: 14.72, weight: FontWeight.w700, color: const Color(0xFF222222)),
+                                        style: jost(
+                                          size: 14.72,
+                                          weight: FontWeight.w700,
+                                          color: const Color(0xFF222222),
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 10),
-                                    Text(_typeLabel(r), style: jost(size: 12.48, color: AppColors.pur)),
+                                    Text(
+                                      _typeLabel(r),
+                                      style: jost(
+                                        size: 12.48,
+                                        color: AppColors.pur,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -740,96 +886,130 @@ class _DiscoverSearchState extends State<DiscoverSearch> {
                 borderRadius: BorderRadius.circular(25),
                 border: Border.all(color: AppColors.lite, width: 1.5),
                 boxShadow: [
-                  BoxShadow(color: rgba(165, 70, 136, .2), blurRadius: 20, offset: const Offset(0, 8)),
+                  BoxShadow(
+                    color: rgba(165, 70, 136, .2),
+                    blurRadius: 20,
+                    offset: const Offset(0, 8),
+                  ),
                 ],
               ),
-              child: LayoutBuilder(builder: (context, c) {
-                final inputW = math.max(0.0, c.maxWidth - 44 - inputRight);
-                return Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      width: 47,
-                      height: 47,
-                      child: Center(child: Icn(Ic.search, size: 22, color: AppColors.pur)),
-                    ),
-                    Positioned(
-                      left: 44,
-                      top: 0,
-                      width: inputW,
-                      height: 47,
-                      child: IgnorePointer(
-                        ignoring: !open,
-                        child: AnimatedOpacity(
-                          opacity: open ? 1 : 0,
-                          duration: const Duration(milliseconds: 300),
-                          child: Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextField(
-                              controller: _q,
-                              focusNode: _focus,
-                              textInputAction: TextInputAction.search,
-                              cursorColor: AppColors.pur,
-                              style: jost(size: 16, weight: FontWeight.w500, color: const Color(0xFF222222)),
-                              onTapOutside: (_) => _focus.unfocus(),
-                              onSubmitted: (_) {
-                                final r = _results;
-                                _pick(r.isEmpty ? null : r.first);
-                              },
-                              decoration: InputDecoration(
-                                isCollapsed: true,
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                                hintText: 'Discover',
-                                hintStyle: jost(size: 16, weight: FontWeight.w500, color: const Color(0xFF8A8A8A)),
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final inputW = math.max(0.0, c.maxWidth - 44 - inputRight);
+                  return Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: 0,
+                        top: 0,
+                        width: 47,
+                        height: 47,
+                        child: Center(
+                          child: Icn(Ic.search, size: 22, color: AppColors.pur),
+                        ),
+                      ),
+                      Positioned(
+                        left: 44,
+                        top: 0,
+                        width: inputW,
+                        height: 47,
+                        child: IgnorePointer(
+                          ignoring: !open,
+                          child: AnimatedOpacity(
+                            opacity: open ? 1 : 0,
+                            duration: const Duration(milliseconds: 300),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextField(
+                                controller: _q,
+                                focusNode: _focus,
+                                textInputAction: TextInputAction.search,
+                                cursorColor: AppColors.pur,
+                                style: jost(
+                                  size: 16,
+                                  weight: FontWeight.w500,
+                                  color: const Color(0xFF222222),
+                                ),
+                                onTapOutside: (_) => _focus.unfocus(),
+                                onSubmitted: (_) {
+                                  final r = _results;
+                                  _pick(r.isEmpty ? null : r.first);
+                                },
+                                decoration: InputDecoration(
+                                  isCollapsed: true,
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                  hintText: 'Discover',
+                                  hintStyle: jost(
+                                    size: 16,
+                                    weight: FontWeight.w500,
+                                    color: const Color(0xFF8A8A8A),
+                                  ),
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    if (hasQ)
-                      Positioned(
-                        right: results.isNotEmpty ? 56 : 8,
-                        top: 9,
-                        width: 28,
-                        height: 28,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            _q.clear();
-                            _focus.requestFocus();
-                          },
-                          child: Container(
-                            decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFF4E3EE)),
-                            child: Center(child: Icn(Ic.close, size: 16, color: AppColors.deep)),
-                          ),
-                        ),
-                      ),
-                    if (results.isNotEmpty)
-                      Positioned(
-                        right: 5,
-                        top: 5,
-                        height: 37,
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => _pick(results.first),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14),
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.deep,
-                              borderRadius: BorderRadius.circular(19),
+                      if (hasQ)
+                        Positioned(
+                          right: results.isNotEmpty ? 56 : 8,
+                          top: 9,
+                          width: 28,
+                          height: 28,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              _q.clear();
+                              _focus.requestFocus();
+                            },
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Color(0xFFF4E3EE),
+                              ),
+                              child: Center(
+                                child: Icn(
+                                  Ic.close,
+                                  size: 16,
+                                  color: AppColors.deep,
+                                ),
+                              ),
                             ),
-                            child: Text('Go', style: jost(size: 16, weight: FontWeight.w600, color: Colors.white)),
                           ),
                         ),
-                      ),
-                  ],
-                );
-              }),
+                      if (results.isNotEmpty)
+                        Positioned(
+                          right: 5,
+                          top: 5,
+                          height: 37,
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => _pick(results.first),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: AppColors.deep,
+                                borderRadius: BorderRadius.circular(19),
+                              ),
+                              child: Text(
+                                'Go',
+                                style: jost(
+                                  size: 16,
+                                  weight: FontWeight.w600,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -866,7 +1046,13 @@ class AskTata extends StatelessWidget {
 }
 
 class ShortcutTile extends StatefulWidget {
-  const ShortcutTile({super.key, required this.svg, required this.label, required this.active, required this.onTap});
+  const ShortcutTile({
+    super.key,
+    required this.svg,
+    required this.label,
+    required this.active,
+    required this.onTap,
+  });
   final String svg;
   final String label;
   final bool active;
@@ -906,7 +1092,11 @@ class _ShortcutTileState extends State<ShortcutTile> {
                 width: 1.5,
               ),
               boxShadow: [
-                BoxShadow(color: rgba(165, 70, 136, .12), blurRadius: 16, offset: const Offset(0, 6)),
+                BoxShadow(
+                  color: rgba(165, 70, 136, .12),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
               ],
             ),
             child: Column(
@@ -915,12 +1105,17 @@ class _ShortcutTileState extends State<ShortcutTile> {
                 TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: color),
                   duration: const Duration(milliseconds: 300),
-                  builder: (_, c, __) => Icn(widget.svg, size: 26, color: c ?? color),
+                  builder: (_, c, __) =>
+                      Icn(widget.svg, size: 26, color: c ?? color),
                 ),
                 const SizedBox(height: 8),
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 300),
-                  style: jost(size: 13.12, weight: FontWeight.w600, color: color),
+                  style: jost(
+                    size: 13.12,
+                    weight: FontWeight.w600,
+                    color: color,
+                  ),
                   child: Text(widget.label, textAlign: TextAlign.center),
                 ),
               ],
@@ -1030,7 +1225,9 @@ class _FloatingTataState extends State<FloatingTata> {
           opacity: show ? 1 : 0,
           duration: const Duration(milliseconds: 300),
           child: AnimatedContainer(
-            duration: _dragging ? Duration.zero : const Duration(milliseconds: 450),
+            duration: _dragging
+                ? Duration.zero
+                : const Duration(milliseconds: 450),
             curve: kEase,
             transform: Matrix4.translationValues(show ? _dx : 146, 0, 0),
             child: GestureDetector(
@@ -1038,8 +1235,9 @@ class _FloatingTataState extends State<FloatingTata> {
                 _start = d.globalPosition.dx;
                 setState(() => _dragging = true);
               },
-              onHorizontalDragUpdate: (d) =>
-                  setState(() => _dx = math.max(0.0, d.globalPosition.dx - _start)),
+              onHorizontalDragUpdate: (d) => setState(
+                () => _dx = math.max(0.0, d.globalPosition.dx - _start),
+              ),
               onHorizontalDragEnd: (_) => _endDrag(),
               onHorizontalDragCancel: _endDrag,
               child: Row(
@@ -1058,10 +1256,16 @@ class _FloatingTataState extends State<FloatingTata> {
                           shape: BoxShape.circle,
                           color: Colors.white,
                           boxShadow: [
-                            BoxShadow(color: rgba(0, 0, 0, .2), blurRadius: 8, offset: const Offset(0, 2)),
+                            BoxShadow(
+                              color: rgba(0, 0, 0, .2),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
                           ],
                         ),
-                        child: Center(child: Icn(Ic.close, size: 14, color: AppColors.deep)),
+                        child: Center(
+                          child: Icn(Ic.close, size: 14, color: AppColors.deep),
+                        ),
                       ),
                     ),
                   ),
@@ -1080,7 +1284,10 @@ class _FloatingTataState extends State<FloatingTata> {
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: rgba(205, 123, 180, .55),
-                              border: Border.all(color: rgba(255, 255, 255, .85), width: 1.5),
+                              border: Border.all(
+                                color: rgba(255, 255, 255, .85),
+                                width: 1.5,
+                              ),
                             ),
                             child: Center(child: tataImage(38)),
                           ),
@@ -1211,7 +1418,11 @@ class _BottomNavState extends State<BottomNav> {
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
         boxShadow: [
-          BoxShadow(color: rgba(165, 70, 136, .15), blurRadius: 24, offset: const Offset(0, -6)),
+          BoxShadow(
+            color: rgba(165, 70, 136, .15),
+            blurRadius: 24,
+            offset: const Offset(0, -6),
+          ),
         ],
       ),
       child: ClipRRect(
@@ -1223,58 +1434,72 @@ class _BottomNavState extends State<BottomNav> {
             padding: EdgeInsets.fromLTRB(6, 0, 6, bottom),
             decoration: BoxDecoration(
               color: rgba(255, 255, 255, .9),
-              border: Border(top: BorderSide(color: rgba(205, 123, 180, .4), width: 1)),
+              border: Border(
+                top: BorderSide(color: rgba(205, 123, 180, .4), width: 1),
+              ),
             ),
-            child: LayoutBuilder(builder: (context, c) {
-              final itemW = c.maxWidth / 5;
-              return Stack(
-                children: [
-                  AnimatedPositioned(
-                    duration: const Duration(milliseconds: 460),
-                    curve: const Cubic(0.55, 0.05, 0.25, 1),
-                    left: _pos * itemW,
-                    top: 6,
-                    width: itemW,
-                    child: IgnorePointer(
-                      child: Center(
-                        child: AnimatedScale(
-                          scale: _scale,
-                          duration: const Duration(milliseconds: 200),
-                          child: Container(
-                            width: 54,
-                            height: 54,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                center: const Alignment(-0.4, -0.4),
-                                radius: 0.99,
-                                colors: [rgba(255, 255, 255, .95), rgba(205, 123, 180, .55)],
+            child: LayoutBuilder(
+              builder: (context, c) {
+                final itemW = c.maxWidth / 5;
+                return Stack(
+                  children: [
+                    AnimatedPositioned(
+                      duration: const Duration(milliseconds: 460),
+                      curve: const Cubic(0.55, 0.05, 0.25, 1),
+                      left: _pos * itemW,
+                      top: 6,
+                      width: itemW,
+                      child: IgnorePointer(
+                        child: Center(
+                          child: AnimatedScale(
+                            scale: _scale,
+                            duration: const Duration(milliseconds: 200),
+                            child: Container(
+                              width: 54,
+                              height: 54,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  center: const Alignment(-0.4, -0.4),
+                                  radius: 0.99,
+                                  colors: [
+                                    rgba(255, 255, 255, .95),
+                                    rgba(205, 123, 180, .55),
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: rgba(222, 25, 162, .45),
+                                  width: 1.5,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: rgba(222, 25, 162, .3),
+                                    blurRadius: 16,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
                               ),
-                              border: Border.all(color: rgba(222, 25, 162, .45), width: 1.5),
-                              boxShadow: [
-                                BoxShadow(color: rgba(222, 25, 162, .3), blurRadius: 16, offset: const Offset(0, 6)),
-                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                  Row(
-                    children: [
-                      for (final n in _navItems)
-                        Expanded(
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => _choose(n.id),
-                            child: _NavButton(item: n, on: _shown == n.id),
+                    Row(
+                      children: [
+                        for (final n in _navItems)
+                          Expanded(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => _choose(n.id),
+                              child: _NavButton(item: n, on: _shown == n.id),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                ],
-              );
-            }),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
@@ -1308,7 +1533,8 @@ class _NavButton extends StatelessWidget {
                   child: TweenAnimationBuilder<Color?>(
                     tween: ColorTween(end: iconColor),
                     duration: const Duration(milliseconds: 300),
-                    builder: (_, c, __) => Icn(item.svg, size: 24, color: c ?? iconColor),
+                    builder: (_, c, __) =>
+                        Icn(item.svg, size: 24, color: c ?? iconColor),
                   ),
                 ),
               ),
