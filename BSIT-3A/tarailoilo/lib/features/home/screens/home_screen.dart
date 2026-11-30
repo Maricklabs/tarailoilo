@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../widgets/components.dart' show FloatingTata;
 import '../../../widgets/pages.dart' show Home;
+import '../../auth/controllers/terms_acceptance.dart';
+import '../../profile/widgets/account_widgets.dart'
+    show showLoginRequiredDialog;
 
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _scroll = ScrollController();
   final _askKey = GlobalKey();
 
@@ -21,8 +26,18 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  /// A guest tapped TARA Lens: offer to log in (goes back to the Welcome screen).
+  Future<void> _askLogin(String feature) async {
+    final login = await showLoginRequiredDialog(context, feature: feature);
+    if (login && mounted) {
+      termsAcceptance.setAccepted(false);
+      ref.read(sessionProvider.notifier).signOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isGuest = ref.watch(sessionProvider.select((s) => s.isGuest));
     void openChat() => context.push(AppRoutes.chat);
     return Scaffold(
       backgroundColor: Colors.white,
@@ -37,7 +52,8 @@ class _HomeScreenState extends State<HomeScreen> {
               onSeeAll: () => context.go(AppRoutes.events),
               onAsk: openChat,
               onLens: () => context.push(AppRoutes.scan(mode: 'landmark')),
-              onJourney: () => context.go(AppRoutes.placesPassed),
+              lensLocked: isGuest,
+              onLensLocked: () => _askLogin('TARA Lens'),
               onPhrasebook: () => context.go(AppRoutes.language),
             ),
           ),

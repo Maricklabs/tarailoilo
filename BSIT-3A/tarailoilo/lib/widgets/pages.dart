@@ -21,7 +21,8 @@ class Home extends StatefulWidget {
     required this.onSeeAll,
     required this.onAsk,
     required this.onLens,
-    required this.onJourney,
+    required this.lensLocked,
+    required this.onLensLocked,
     required this.onPhrasebook,
   });
 
@@ -32,7 +33,8 @@ class Home extends StatefulWidget {
   final VoidCallback onSeeAll;
   final VoidCallback onAsk;
   final VoidCallback onLens;
-  final VoidCallback onJourney;
+  final bool lensLocked;
+  final VoidCallback onLensLocked;
   final VoidCallback onPhrasebook;
 
   @override
@@ -48,8 +50,6 @@ class _HomeState extends State<Home> {
     super.initState();
     ContentRepository.instance.start();
   }
-
-  void _toggle(String k) => setState(() => _sel = _sel == k ? null : k);
 
   Future<void> _shortcut(String key, VoidCallback go) async {
     setState(() => _sel = key);
@@ -128,37 +128,35 @@ class _HomeState extends State<Home> {
               // shortcuts
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 22, 16, 0),
-                child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: ShortcutTile(
-                          svg: Ic.camera,
-                          label: 'TARA LENS',
-                          active: _sel == 'lens',
-                          onTap: () => _shortcut('lens', widget.onLens),
-                        ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 420),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: ShortcutTile(
+                              svg: Ic.camera,
+                              label: 'TARA LENS',
+                              active: _sel == 'lens',
+                              disabled: widget.lensLocked,
+                              onLockedTap: widget.onLensLocked,
+                              onTap: () => _shortcut('lens', widget.onLens),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: ShortcutTile(
+                              svg: Ic.language,
+                              label: 'Phrasebook',
+                              active: _sel == 'phrase',
+                              onTap: () => _shortcut('phrase', widget.onPhrasebook),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ShortcutTile(
-                          svg: Ic.route,
-                          label: 'My Journey',
-                          active: _sel == 'journey',
-                          onTap: () => _shortcut('journey', widget.onJourney),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ShortcutTile(
-                          svg: Ic.language,
-                          label: 'Phrasebook',
-                          active: _sel == 'phrase',
-                          onTap: () => _shortcut('phrase', widget.onPhrasebook),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),

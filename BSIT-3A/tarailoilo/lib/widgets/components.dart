@@ -12,6 +12,7 @@ import '../widgets/element_design.dart';
 import '../data/content.dart';
 import '../data/content_repository.dart';
 import 'icons.dart';
+import 'favorite_button.dart';
 
 Widget tataImage(double size) => Image.asset(
   assetImg('tata'),
@@ -157,10 +158,14 @@ class PressCard extends StatefulWidget {
     required this.item,
     this.onOpen,
     this.extra = const [],
+    this.showFavorite = false,
   });
   final ContentItem item;
   final ValueChanged<ContentItem>? onOpen;
   final List<Widget> extra;
+
+  /// Landmarks only: shows the Add to Favorites heart under the photo and a heart badge on it.
+  final bool showFavorite;
 
   @override
   State<PressCard> createState() => _PressCardState();
@@ -179,84 +184,104 @@ class _PressCardState extends State<PressCard> {
     if (mounted) setState(() => _on = false);
   }
 
+  // The tap-to-open area. With the heart button present, only the photo and the text are
+  // tappable for "open", so tapping the heart never triggers the card's press effect.
+  Widget _tappable(Widget child) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTapDown: (_) => setState(() => _down = true),
+    onTapUp: (_) => setState(() => _down = false),
+    onTapCancel: () => setState(() => _down = false),
+    onTap: _go,
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final on = _on;
     final item = widget.item;
     final soft = on ? rgba(255, 255, 255, .85) : AppColors.soft;
+
+    final photo = Stack(
+      children: [
+        Photo(src: item.image, alt: item.name, aspectRatio: 4 / 3),
+        if (widget.showFavorite)
+          Positioned(top: 8, right: 8, child: FavoriteBadge(item: item)),
+      ],
+    );
+
+    final text = Padding(
+      padding: const EdgeInsets.fromLTRB(13, 12, 13, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 300),
+            style: jost(
+              size: 16,
+              weight: FontWeight.w600,
+              height: 1.25,
+              color: on ? Colors.white : Colors.black,
+            ),
+            child: Text(item.name),
+          ),
+          const SizedBox(height: 4),
+          AnimatedDefaultTextStyle(
+            duration: const Duration(milliseconds: 300),
+            style: jost(size: 13.6, height: 1.4, color: soft),
+            child: Text(item.short, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ),
+          for (final w in widget.extra) ...[
+            const SizedBox(height: 4),
+            DefaultTextStyle.merge(
+              style: jost(
+                size: 12.48,
+                color: on ? rgba(255, 255, 255, .85) : AppColors.pur,
+              ),
+              child: w,
+            ),
+          ],
+        ],
+      ),
+    );
+
+    final Widget body = widget.showFavorite
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _tappable(photo),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                child: FavoriteButton(item: item),
+              ),
+              _tappable(text),
+            ],
+          )
+        : _tappable(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [photo, text],
+            ),
+          );
+
     return AnimatedScale(
       scale: (on || _down) ? 0.97 : 1,
       duration: const Duration(milliseconds: 160),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
-        onTap: _go,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 300),
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: on ? AppColors.pur : Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: on ? AppColors.pur : rgba(205, 123, 180, .55),
-              width: 1.5,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: rgba(165, 70, 136, .13),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              ),
-            ],
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 300),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: on ? AppColors.pur : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: on ? AppColors.pur : rgba(205, 123, 180, .55),
+            width: 1.5,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Photo(src: item.image, alt: item.name, aspectRatio: 4 / 3),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(13, 12, 13, 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 300),
-                      style: jost(
-                        size: 16,
-                        weight: FontWeight.w600,
-                        height: 1.25,
-                        color: on ? Colors.white : Colors.black,
-                      ),
-                      child: Text(item.name),
-                    ),
-                    const SizedBox(height: 4),
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 300),
-                      style: jost(size: 13.6, height: 1.4, color: soft),
-                      child: Text(
-                        item.short,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    for (final w in widget.extra) ...[
-                      const SizedBox(height: 4),
-                      DefaultTextStyle.merge(
-                        style: jost(
-                          size: 12.48,
-                          color: on ? rgba(255, 255, 255, .85) : AppColors.pur,
-                        ),
-                        child: w,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
+          boxShadow: [
+            BoxShadow(color: rgba(165, 70, 136, .13), blurRadius: 18, offset: const Offset(0, 6)),
+          ],
         ),
+        child: body,
       ),
     );
   }
@@ -412,10 +437,16 @@ class Collection extends StatefulWidget {
     required this.title,
     required this.items,
     required this.onOpen,
+    this.onSeeAll,
+    this.showFavorite = false,
   });
   final String title;
   final List<ContentItem> items;
   final ValueChanged<ContentItem> onOpen;
+  final VoidCallback? onSeeAll;
+
+  /// Landmark cards only: shows the Add to Favorites heart on each card.
+  final bool showFavorite;
 
   @override
   State<Collection> createState() => _CollectionState();
@@ -470,8 +501,8 @@ class _CollectionState extends State<Collection> {
                 const SizedBox(width: 10),
                 Semantics(
                   button: true,
-                  label: 'Show next ${widget.title}',
-                  child: _ArrowButton(onTap: _next),
+                  label: widget.onSeeAll != null ? 'See all ${widget.title}' : 'Show next ${widget.title}',
+                  child: _ArrowButton(onTap: widget.onSeeAll ?? _next),
                 ),
               ],
             ),
@@ -497,6 +528,7 @@ class _CollectionState extends State<Collection> {
                             child: PressCard(
                               item: widget.items[i],
                               onOpen: widget.onOpen,
+                              showFavorite: widget.showFavorite,
                             ),
                           ),
                         ),
@@ -1052,11 +1084,15 @@ class ShortcutTile extends StatefulWidget {
     required this.label,
     required this.active,
     required this.onTap,
+    this.disabled = false,
+    this.onLockedTap,
   });
   final String svg;
   final String label;
   final bool active;
   final VoidCallback onTap;
+  final bool disabled; // e.g. TARA Lens for guests
+  final VoidCallback? onLockedTap; // shows the "Log in to unlock" prompt
 
   @override
   State<ShortcutTile> createState() => _ShortcutTileState();
@@ -1067,17 +1103,19 @@ class _ShortcutTileState extends State<ShortcutTile> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.active ? Colors.white : AppColors.pur;
+    final dis = widget.disabled;
+    final active = widget.active && !dis;
+    final color = dis ? const Color(0xFF9A93A0) : (active ? Colors.white : AppColors.pur);
     return Semantics(
       button: true,
-      selected: widget.active,
-      label: widget.label,
+      selected: active,
+      label: dis ? '${widget.label}, locked. Log in to unlock.' : widget.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _down = true),
         onTapUp: (_) => setState(() => _down = false),
         onTapCancel: () => setState(() => _down = false),
-        onTap: widget.onTap,
+        onTap: dis ? widget.onLockedTap : widget.onTap,
         child: AnimatedScale(
           scale: _down ? 0.94 : 1,
           duration: const Duration(milliseconds: 150),
@@ -1085,19 +1123,19 @@ class _ShortcutTileState extends State<ShortcutTile> {
             duration: const Duration(milliseconds: 300),
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 16),
             decoration: BoxDecoration(
-              color: widget.active ? AppColors.pur : rgba(255, 255, 255, .75),
+              color: dis
+                  ? const Color(0xFFF3F1F4)
+                  : (active ? AppColors.pur : rgba(255, 255, 255, .75)),
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: widget.active ? AppColors.pur : rgba(205, 123, 180, .6),
+                color: dis
+                    ? rgba(150, 146, 160, .35)
+                    : (active ? AppColors.pur : rgba(205, 123, 180, .6)),
                 width: 1.5,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: rgba(165, 70, 136, .12),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              boxShadow: dis
+                  ? const []
+                  : [BoxShadow(color: rgba(165, 70, 136, .12), blurRadius: 16, offset: const Offset(0, 6))],
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1105,17 +1143,12 @@ class _ShortcutTileState extends State<ShortcutTile> {
                 TweenAnimationBuilder<Color?>(
                   tween: ColorTween(end: color),
                   duration: const Duration(milliseconds: 300),
-                  builder: (_, c, __) =>
-                      Icn(widget.svg, size: 26, color: c ?? color),
+                  builder: (_, c, __) => Icn(widget.svg, size: 26, color: c ?? color),
                 ),
                 const SizedBox(height: 8),
                 AnimatedDefaultTextStyle(
                   duration: const Duration(milliseconds: 300),
-                  style: jost(
-                    size: 13.12,
-                    weight: FontWeight.w600,
-                    color: color,
-                  ),
+                  style: jost(size: 13.12, weight: FontWeight.w600, color: color),
                   child: Text(widget.label, textAlign: TextAlign.center),
                 ),
               ],

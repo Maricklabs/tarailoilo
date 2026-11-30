@@ -712,11 +712,20 @@ class _OtpScreenState extends State<OtpScreen> {
 
 /* FRAME 9 */
 class InfoScreen extends StatefulWidget {
-  const InfoScreen({super.key, required this.onBack, required this.onOpenTerms, required this.onComplete});
+  const InfoScreen({
+    super.key,
+    required this.onBack,
+    this.onOpenTerms,
+    required this.onComplete,
+    this.editMode = false,
+  });
   
   final VoidCallback onBack;
-  final VoidCallback onOpenTerms;
+  final VoidCallback? onOpenTerms;
   final VoidCallback onComplete;
+
+  /// Edit Profile (opened from Account): no Terms checkbox, button says Save.
+  final bool editMode;
 
   @override
   State<InfoScreen> createState() => _InfoScreenState();
@@ -741,7 +750,7 @@ class _InfoScreenState extends State<InfoScreen> {
       e['phone'] = 'Enter a valid contact number.';
     }
     if (_avatar.isEmpty) e['avatar'] = 'Select an avatar or upload your own photo.';
-    if (!termsAcceptance.accepted) e['agree'] = kTermsRequiredMessage;
+    if (!widget.editMode && !termsAcceptance.accepted) e['agree'] = kTermsRequiredMessage;
     setState(() {
       _errors = e;
       _formError = '';
@@ -838,16 +847,17 @@ class _InfoScreenState extends State<InfoScreen> {
             error: _errors['avatar'],
           ),
         ),
-        Rise(
-          d: 0.8,
-          child: TermsCheckbox(onOpenTerms: widget.onOpenTerms, error: _errors['agree']),
-        ),
+        if (!widget.editMode)
+          Rise(
+            d: 0.8,
+            child: TermsCheckbox(onOpenTerms: widget.onOpenTerms!, error: _errors['agree']),
+          ),
         if (_formError.isNotEmpty) FormError(_formError),
         Rise(
           d: 0.9,
           child: Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: GlassButton(label: 'Continue', color: GlassColor.orange, onPressed: _submit),
+            child: GlassButton(label: widget.editMode ? 'Save' : 'Continue', color: GlassColor.orange, onPressed: _submit),
           ),
         ),
       ],

@@ -17,7 +17,10 @@ abstract final class AppRoutes {
   static const home = '/home'; // S4
   static const recommendations = '/home/recommendations'; // S5
   static const saved = '/home/saved'; // S7
-  static const profile = '/home/profile'; // S8
+  static const profile = '/home/profile'; // S8 Account
+  // My Journey lives under Account, so Back returns to the Account page.
+  static const placesPassed = '/home/profile/journey'; // S16 My Journey
+  static String route(String id) => '/home/profile/journey/route/$id'; // S17 Your Route
 
   // ---- Tab 2: Dining ----
   static const dining = '/dining'; // S9
@@ -27,8 +30,6 @@ abstract final class AppRoutes {
   // ---- Tab 3: Map ----
   static const map = '/map'; // S14
   static String landmark(String id) => '/map/landmark/$id'; // S15
-  static const placesPassed = '/map/places-passed'; // S16
-  static String route(String id) => '/map/route/$id'; // S17
 
   // ---- Tab 4: Language ----
   static const language = '/language'; // S18

@@ -41,6 +41,7 @@ String journeyDurationLabel(Duration d) {
 }
 
 /// Pink header used by both journey screens (matches the map header).
+/// Back returns to the previous page (the Account page, or My Journey).
 class JourneyHeader extends StatelessWidget {
   const JourneyHeader({super.key, required this.title});
   final String title;
@@ -59,8 +60,9 @@ class JourneyHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           GestureDetector(
-            onTap: () =>
-                context.canPop() ? context.pop() : context.go(AppRoutes.map),
+            onTap: () => context.canPop()
+                ? context.pop()
+                : context.go(AppRoutes.profile),
             child: const Row(
               children: [
                 Icon(Icons.arrow_back, size: 18, color: mapMagenta),

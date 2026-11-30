@@ -1,11 +1,21 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
+import '../../../data/content.dart';
+import '../../../data/content_repository.dart';
 import '../../../data/iloilo_places.dart';
 import '../../../data/places_repository.dart';
+import '../../../widgets/components.dart' show FloatingTata, Reveal;
+import '../../../widgets/detail_parts.dart';
+import '../../../widgets/element_design.dart' show GlassButton, GlassColor;
+import '../../../widgets/favorite_button.dart';
+import '../../../widgets/icons.dart';
 
+/// Landmark page in the full TARA ILOILO design: pink header (back, TARA ILOILO, name,
+/// Locate in Maps), main photo with the Add to Favorites heart, history, and Keep discovering.
+/// Data comes from the same repositories as before; nothing about loading or offline changed.
 class LandmarkDetailScreen extends StatefulWidget {
   const LandmarkDetailScreen({super.key, required this.landmarkId});
 
@@ -16,105 +26,181 @@ class LandmarkDetailScreen extends StatefulWidget {
 }
 
 class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
-  final _repo = PlacesRepository.instance;
-  late final Future<void> _load = _repo.loadCached().then((_) {
-    if (_repo.bySlug(widget.landmarkId) == null) _repo.refresh();
+  final _places = PlacesRepository.instance;
+  final _content = ContentRepository.instance;
+  final _scroll = ScrollController();
+  bool _small = false; // header shrinks once the page is scrolled
+
+  late final Future<void> _load = _places.loadCached().then((_) {
+    if (_places.bySlug(widget.landmarkId) == null) _places.refresh();
   });
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final s = _scroll.hasClients && _scroll.offset > 40;
+      if (s != _small) setState(() => _small = s);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _back() => context.canPop() ? context.pop() : context.go(AppRoutes.map);
+
+  /// Other landmarks, the ones in the same category first.
+  List<ContentItem> _related(ContentItem item) {
+    final others = [
+      for (final l in _content.landmarks)
+        if (l.id != item.id) l,
+    ];
+    return [
+      ...others.where((l) => l.category == item.category),
+      ...others.where((l) => l.category != item.category),
+    ].take(3).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<void>(
       future: _load,
       builder: (context, _) => ListenableBuilder(
-        listenable: _repo,
-        builder: (context, _) {
-          final place = _repo.bySlug(widget.landmarkId);
-          return Scaffold(
-            appBar: AppBar(title: Text(place?.name ?? 'Landmark')),
-            body: place == null
-                ? const Center(child: Text('Landmark not found.'))
-                : _Body(place: place),
-          );
+        listenable: _content, // also rebuilds when the places list changes
+        builder: (context, __) {
+          final place = _places.bySlug(widget.landmarkId);
+          ContentItem? item;
+          for (final l in _content.landmarks) {
+            if (l.id == widget.landmarkId) {
+              item = l;
+              break;
+            }
+          }
+          if (place == null || item == null) {
+            return _Missing(loading: _places.syncing, onBack: _back);
+          }
+          return _page(context, place, item);
         },
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, Place place, ContentItem item) {
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    // The description is shown when there is no history text yet.
+    final paragraphs = item.history.isNotEmpty
+        ? item.history
+        : (item.short.isNotEmpty ? [item.short] : const <String>[]);
+    final first = paragraphs.isNotEmpty ? paragraphs.first : '';
+    final rest = paragraphs.length > 1 ? paragraphs.sublist(1) : const <String>[];
+    final related = _related(item);
+
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Stack(
+        children: [
+          Column(
+            children: [
+              DetailHeader(
+                item: item,
+                small: _small,
+                onBack: _back,
+                onLocate: () => context.go(AppRoutes.mapFocus(place.slug)),
+              ),
+              Expanded(
+                child: SingleChildScrollView(
+                  controller: _scroll,
+                  padding: EdgeInsets.fromLTRB(16, 18, 16, 30 + 110 + bottom),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // photo + heart badge once it is a favorite
+                      Stack(
+                        children: [
+                          MainImage(item: item),
+                          Positioned(top: 10, right: 10, child: FavoriteBadge(item: item)),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      FavoriteButton(item: item),
+                      if (first.isNotEmpty)
+                        (item.title != null && item.title!.isNotEmpty)
+                            ? HistoricalDescription(title: item.title, paragraph: first)
+                            : Reveal(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 22),
+                                  child: Text(
+                                    first,
+                                    style: jost(size: 16, height: 1.75, color: AppColors.ink),
+                                  ),
+                                ),
+                              ),
+                      for (var k = 0; k < rest.length; k++)
+                        PhotoSection(
+                          photo: item.gallery.length > k + 1 ? item.gallery[k + 1] : null,
+                          paragraph: rest[k],
+                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: Center(
+                          child: GlassButton(
+                            label: 'Directions',
+                            color: GlassColor.deep,
+                            fit: true,
+                            leadingBuilder: (c) => Icn(Ic.route, size: 18, color: c),
+                            onPressed: () => context.go(AppRoutes.mapFocus(place.slug, route: true)),
+                          ),
+                        ),
+                      ),
+                      KeepDiscovering(
+                        item: item,
+                        related: related,
+                        onOpen: (it) => context.push(AppRoutes.forItem(it)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          // Same swipe-away / X TATA button as the other pages.
+          FloatingTata(enabled: true, onTap: () => context.push(AppRoutes.chat)),
+        ],
       ),
     );
   }
 }
 
-class _Body extends StatelessWidget {
-  const _Body({required this.place});
-  final Place place;
+/// Shown while the landmark is loading, or when the id doesn't exist.
+class _Missing extends StatelessWidget {
+  const _Missing({required this.loading, required this.onBack});
+  final bool loading;
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
-      children: [
-        if (place.imageUrl != null)
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 16 / 10,
-              child: CachedNetworkImage(
-                imageUrl: place.imageUrl!,
-                fit: BoxFit.cover,
-                errorWidget: (_, __, ___) => const ColoredBox(
-                  color: Color(0xFFEEEEEE),
-                  child: Center(
-                    child: Icon(Icons.image_not_supported_outlined),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        const SizedBox(height: 14),
-        Row(
+    final top = MediaQuery.paddingOf(context).top;
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: Padding(
+        padding: EdgeInsets.fromLTRB(16, 16 + top, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.location_on, color: place.category.color),
-            const SizedBox(width: 6),
-            Text(place.category.label),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(
-          place.name,
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-        ),
-        if (place.description.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(place.description, style: const TextStyle(height: 1.4)),
-        ],
-        if (place.history.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          const Text(
-            'History',
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 4),
-          Text(place.history, style: const TextStyle(height: 1.4)),
-        ],
-        const SizedBox(height: 20),
-        Row(
-          children: [
+            RoundBackButton(onTap: onBack),
             Expanded(
-              child: FilledButton.icon(
-                onPressed: () =>
-                    context.go(AppRoutes.mapFocus(place.slug, route: true)),
-                icon: const Icon(Icons.directions),
-                label: const Text('Directions'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: () => context.go(AppRoutes.mapFocus(place.slug)),
-                icon: const Icon(Icons.map_outlined),
-                label: const Text('Show on map'),
+              child: Center(
+                child: loading
+                    ? const CircularProgressIndicator(color: AppColors.pur)
+                    : Text('Landmark not found.', style: jost(size: 15.2, color: AppColors.soft)),
               ),
             ),
           ],
         ),
-      ],
+      ),
     );
   }
 }

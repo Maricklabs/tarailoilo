@@ -1,73 +1,71 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
+import '../../../data/account_content.dart';
+import '../../auth/controllers/terms_acceptance.dart';
+import 'account_flow.dart';
 
-/// S8 Profile & Settings.
+/// S8 Account (route `/home/profile`).
 ///
-/// Final version: edit profile, language, notification toggles, privacy
-/// notice (RA 10173), delete account, and logout. Admins also see an
-/// "Admin Panel" link to A1.
+/// Hosts the whole Account section ([AccountFlow]): profile card, Favorites,
+/// **My Journey**, Events/Foods collections, settings, help and Log Out.
+/// Account sub-pages (Edit Profile, Feedback, FAQ, ...) keep their own small
+/// back stack inside [AccountFlow]; My Journey is a normal router page
+/// (`/home/profile/journey`) so its Back button returns here.
 ///
-/// TODO(profile owner): add the real settings. The Admin Panel link and the
-/// logout button are already wired to the router.
+/// Frontend only: the profile shown is still a placeholder (see
+/// `data/account_content.dart`); the real user comes from the backend later.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  /// FAQ navigation cards. Guests are blocked from restricted destinations.
+  void _go(BuildContext context, AccountType type, AppDestination d) {
+    if (!canOpenDestination(type, d)) return;
+    switch (d) {
+      case AppDestination.chat:
+        context.push(AppRoutes.chat);
+      case AppDestination.events:
+        context.go(AppRoutes.events);
+      case AppDestination.home:
+        context.go(AppRoutes.home);
+      case AppDestination.lens:
+        context.push(AppRoutes.scan(mode: 'landmark'));
+      case AppDestination.journey:
+        context.push(AppRoutes.placesPassed);
+      case AppDestination.phrasebook:
+        context.go(AppRoutes.language);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final controller = ref.read(sessionProvider.notifier);
+    final type = session.isGuest ? AccountType.guest : AccountType.registered;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile & Settings')),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const CircleAvatar(child: Icon(Icons.person)),
-            title: Text(session.isGuest ? 'Guest' : 'Signed-in user'),
-            subtitle: const Text('S8 — placeholder'),
-          ),
-          const Divider(),
-          const ListTile(
-            leading: Icon(Icons.language),
-            title: Text('Language'),
-            subtitle: Text('English / Filipino'),
-          ),
-          const ListTile(
-            leading: Icon(Icons.notifications_outlined),
-            title: Text('Notifications'),
-          ),
-          const ListTile(
-            leading: Icon(Icons.privacy_tip_outlined),
-            title: Text('Privacy notice (RA 10173)'),
-          ),
-          if (session.isAdmin)
-            ListTile(
-              leading: const Icon(Icons.admin_panel_settings),
-              title: const Text('Admin Panel'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push(AppRoutes.admin),
-            ),
-          // DEBUG ONLY — remove once roles come from Supabase `profiles`.
-          if (kDebugMode)
-            SwitchListTile(
-              secondary: const Icon(Icons.bug_report_outlined),
-              title: const Text('Dev: act as admin'),
-              value: session.isAdmin,
-              onChanged: controller.setDebugAdmin,
-            ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.logout),
-            title: Text(session.isGuest ? 'Leave guest mode' : 'Log out'),
-            onTap: controller.signOut,
-          ),
-        ],
-      ),
+    // Log Out, Delete Account and "Log in" (from a locked feature) all end the
+    // session; the router then sends the user back to the Welcome screen.
+    void leave() {
+      termsAcceptance.setAccepted(false);
+      controller.signOut();
+    }
+
+    return AccountFlow(
+      accountType: type,
+      onExit: () =>
+          context.canPop() ? context.pop() : context.go(AppRoutes.home),
+      onOpenItem: (it) => context.push(AppRoutes.forItem(it)),
+      onNavigate: (d) => _go(context, type, d),
+      onLogOut: leave,
+      onDeleteAccount: leave, // TODO(backend): delete the account first
+      onLoginRequired: leave,
+      onOpenJourney: () => context.push(AppRoutes.placesPassed),
+      isAdmin: session.isAdmin,
+      onOpenAdmin: () => context.push(AppRoutes.admin),
+      onDebugAdminChanged: controller.setDebugAdmin,
     );
   }
 }

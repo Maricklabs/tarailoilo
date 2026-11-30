@@ -50,14 +50,18 @@ class _RoundBackButtonState extends State<RoundBackButton> {
 }
 
 class LocateButton extends StatelessWidget {
-  const LocateButton({super.key});
+  const LocateButton({super.key, this.onPressed});
+
+  /// Opens the Map tab on this place. Null keeps the old look with no action
+  /// (the food page still uses it that way).
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    // TODO: wire to the Map screen when it exists
     return GlassButton(
       label: 'Locate in Maps',
       color: GlassColor.pink,
+      onPressed: onPressed,
       fit: true,
       minWidth: 0,
       minHeight: 42,
@@ -71,10 +75,19 @@ class LocateButton extends StatelessWidget {
 }
 
 class DetailHeader extends StatelessWidget {
-  const DetailHeader({super.key, required this.item, required this.small, required this.onBack});
+  const DetailHeader({
+    super.key,
+    required this.item,
+    required this.small,
+    required this.onBack,
+    this.onLocate,
+  });
   final ContentItem item;
   final bool small;
   final VoidCallback onBack;
+
+  /// Landmark pages pass this so "Locate in Maps" really opens the map.
+  final VoidCallback? onLocate;
 
   @override
   Widget build(BuildContext context) {
@@ -113,7 +126,7 @@ class DetailHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          const LocateButton(),
+          LocateButton(onPressed: onLocate),
         ],
       ),
     );

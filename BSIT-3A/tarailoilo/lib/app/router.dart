@@ -143,6 +143,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'profile',
                     builder: (context, state) => const ProfileScreen(),
+                    routes: [
+                      // My Journey is opened from the Account page.
+                      GoRoute(
+                        path: 'journey',
+                        builder: (context, state) => const PlacesPassedScreen(),
+                        routes: [
+                          GoRoute(
+                            path: 'route/:id',
+                            builder: (context, state) => RouteDetailScreen(
+                              routeId: state.pathParameters['id']!,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -191,15 +206,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) => LandmarkDetailScreen(
                       landmarkId: state.pathParameters['id']!,
                     ),
-                  ),
-                  GoRoute(
-                    path: 'places-passed',
-                    builder: (context, state) => const PlacesPassedScreen(),
-                  ),
-                  GoRoute(
-                    path: 'route/:id',
-                    builder: (context, state) =>
-                        RouteDetailScreen(routeId: state.pathParameters['id']!),
                   ),
                 ],
               ),
