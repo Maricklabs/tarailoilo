@@ -21,8 +21,8 @@ void main() {
   group('StapleEvents', () {
     final events = StapleEvents.forUpcomingYears(DateTime(2026, 11, 24));
 
-    test('covers this year and next year, sorted', () {
-      expect(events.where((e) => e.title == 'Dinagyang Festival').length, 2);
+    test('covers last, this and next year, sorted', () {
+      expect(events.where((e) => e.title == 'Dinagyang Festival').length, 3);
       for (var i = 1; i < events.length; i++) {
         expect(events[i - 1].startsAt.isAfter(events[i].startsAt), isFalse);
       }
@@ -82,5 +82,29 @@ void main() {
   test('formatDateRange', () {
     expect(formatDateRange(DateTime(2027, 1, 4), DateTime(2027, 1, 7)), 'January 4 - 7, 2027');
     expect(formatDateRange(DateTime(2027, 1, 16), DateTime(2027, 1, 16, 22)), 'January 16, 2027');
+  });
+
+  group('Past Events window', () {
+    test('January goes back 3 months, April stops at January', () {
+      expect(pastWindowStart(DateTime(2027, 1, 15)), DateTime(2026, 10, 1));
+      expect(pastWindowStart(DateTime(2027, 3, 5)), DateTime(2026, 12, 1));
+      expect(pastWindowStart(DateTime(2027, 4, 1)), DateTime(2027, 1, 1));
+      expect(pastWindowStart(DateTime(2027, 7, 20)), DateTime(2027, 1, 1));
+    });
+
+    test('dropdown months are newest first, only passed months', () {
+      expect(pastMonths(DateTime(2027, 1, 15)),
+          [DateTime(2027, 1, 1), DateTime(2026, 12, 1), DateTime(2026, 11, 1), DateTime(2026, 10, 1)]);
+      expect(pastMonths(DateTime(2027, 7, 20)).length, 7); // July back to January
+    });
+  });
+
+  test('a staple event shows in Upcoming only within 3 months', () {
+    final now = DateTime(2026, 12, 1);
+    final sections = splitEvents(StapleEvents.forUpcomingYears(now), now);
+    final upcoming = sections.upcoming.map((e) => e.id).toList();
+    expect(upcoming, contains('staple-dinagyang-2027')); // January 2027: within 3 months
+    expect(upcoming, isNot(contains('staple-cry-of-santa-barbara-2027'))); // November 2027: too far
+    expect(sections.past.map((e) => e.id), contains('staple-cry-of-santa-barbara-2026'));
   });
 }

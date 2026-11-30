@@ -43,14 +43,28 @@ class Photo extends StatelessWidget {
   final bool natural;
   final double radius;
 
-  Widget _ph() => const DecoratedBox(
-    decoration: BoxDecoration(
+  /// Soft gradient box. [missing] adds a "No photo available" label; it is
+  /// left off while a photo is still loading so the label doesn't flash.
+  Widget _ph({bool missing = false}) => DecoratedBox(
+    decoration: const BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: [Color(0xFFF9E3F1), Color(0xFFE7B6D5)],
       ),
     ),
+    child: missing
+        ? Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.image_not_supported_outlined, color: AppColors.pur, size: 28),
+                const SizedBox(height: 6),
+                Text('No photo available', style: jost(size: 13, color: AppColors.pur)),
+              ],
+            ),
+          )
+        : null,
   );
 
   static bool _isUrl(String s) =>
@@ -62,15 +76,16 @@ class Photo extends StatelessWidget {
     Widget child;
     if (natural) {
       final ph = AspectRatio(aspectRatio: aspectRatio ?? 16 / 9, child: _ph());
+      final none = AspectRatio(aspectRatio: aspectRatio ?? 16 / 9, child: _ph(missing: true));
       if (path == null) {
-        child = ph;
+        child = none;
       } else if (_isUrl(path)) {
         child = CachedNetworkImage(
           imageUrl: path,
           width: double.infinity,
           fit: BoxFit.fitWidth,
           placeholder: (_, __) => ph,
-          errorWidget: (_, __, ___) => ph,
+          errorWidget: (_, __, ___) => none,
         );
       } else {
         child = Image.asset(
@@ -78,26 +93,26 @@ class Photo extends StatelessWidget {
           width: double.infinity,
           fit: BoxFit.fitWidth,
           semanticLabel: alt,
-          errorBuilder: (_, __, ___) => ph,
+          errorBuilder: (_, __, ___) => none,
         );
       }
     } else {
       final Widget inner;
       if (path == null) {
-        inner = _ph();
+        inner = _ph(missing: true);
       } else if (_isUrl(path)) {
         inner = CachedNetworkImage(
           imageUrl: path,
           fit: BoxFit.cover,
           placeholder: (_, __) => _ph(),
-          errorWidget: (_, __, ___) => _ph(),
+          errorWidget: (_, __, ___) => _ph(missing: true),
         );
       } else {
         inner = Image.asset(
           contentSrc(src!),
           fit: BoxFit.cover,
           semanticLabel: alt,
-          errorBuilder: (_, __, ___) => _ph(),
+          errorBuilder: (_, __, ___) => _ph(missing: true),
         );
       }
       final filled = SizedBox.expand(child: inner);

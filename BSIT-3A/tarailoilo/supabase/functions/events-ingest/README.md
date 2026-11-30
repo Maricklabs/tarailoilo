@@ -4,12 +4,22 @@ Finds Iloilo events in Facebook posts every morning, has Gemini extract the
 details, and queues them in `events_pending` for admin approval.
 
 ```
+5:00 AM  pg_cron -> events-ingest?step=refresh  -> renews Facebook photo links of approved events
 6:00 AM  pg_cron -> events-ingest?step=start    -> Apify scrapes 7 Facebook pages
 6:30 AM  pg_cron -> events-ingest?step=process  -> Gemini extracts -> events_pending
+                                                   (+ post photo link + location)
 6:50 AM  pg_cron -> events-ingest?step=process  -> leftovers (max 16 posts per run)
 You      Table Editor: events_pending.status = 'approved' -> trigger copies it to events
-App      Events tab shows it with the "AI-found, admin-verified" badge
+App      Events tab shows it with the "Verified Event" badge, photo and map pin
 ```
+
+Each pending event's `extracted` JSON gets:
+- `image_url`: the post's photo link, read from Facebook's official embed page.
+  Facebook photo links expire after a few days, so `step=refresh` renews them
+  daily. The photo is never copied into our storage.
+- `lat`, `lng`, `location_source`: the venue searched on OpenStreetMap inside
+  Iloilo (`openstreetmap`), else Gemini's estimate (`ai_estimate`). Fix them
+  before approving if the pin is wrong.
 
 ## 1. Create the tables
 
@@ -66,8 +76,12 @@ Open the function -> **Test** (or use any HTTP client):
 
 ## 6. Schedule it daily
 
-SQL Editor -> paste `supabase/migrations/20261124000100_events_ingest_cron.sql` -> **Run**.
-Check: Integrations -> Cron -> Jobs shows the three `events-ingest` jobs.
+SQL Editor -> paste and **Run**, in order:
+1. `supabase/migrations/20261124000100_events_ingest_cron.sql`
+2. `supabase/migrations/20261203000000_event_photo_location.sql` (photo column,
+   approval copies photo + location, daily refresh job)
+
+Check: Integrations -> Cron -> Jobs shows the four `events-ingest` jobs.
 
 ## 7. Approving events (admin)
 
@@ -75,7 +89,8 @@ Table Editor -> `events_pending` -> filter `status = pending`.
 
 - Read `raw_text` and open `post_url`.
 - If needed, fix the `extracted` JSON (title, date `YYYY-MM-DD`, time `HH:MM`,
-  venue, category: concert | festival | food | culture | holiday | other).
+  venue, category: concert | festival | food | culture | holiday | other,
+  `lat`/`lng` for the map pin).
 - Set `status` to `approved` -> a new row appears in `events`, and
   `event_id` is filled in. Or set `rejected`.
 

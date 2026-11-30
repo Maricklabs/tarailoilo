@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../../../app/providers.dart';
+import '../../../core/env.dart';
 import '../../../data/remote/supabase_service.dart';
 
 /// Account backend used by the auth screens (Supabase Auth + MFA).
@@ -95,10 +97,30 @@ Future<AuthUser> signUp({required String email, required String password}) => _g
       return AuthUser(email);
     });
 
-Future<AuthUser> signInWithGoogle() async {
-  // TODO(auth): wire Google sign-in once the Google Cloud web client ID is set.
-  throw AuthException('Google sign-in is not available yet. Use your email and password.');
-}
+bool _googleReady = false;
+
+/// Signs in (or creates the account) with a Google account. Google gives the
+/// app an ID token, and Supabase turns it into a session. Like email logins,
+/// the Google Authenticator code is asked next on the Verify screen.
+Future<AuthUser> signInWithGoogle() => _guard(() async {
+      final google = GoogleSignIn.instance;
+      if (!_googleReady) {
+        await google.initialize(serverClientId: Env.googleWebClientId);
+        _googleReady = true;
+      }
+      final GoogleSignInAccount account;
+      try {
+        account = await google.authenticate();
+      } on GoogleSignInException catch (e) {
+        throw AuthException(e.code == GoogleSignInExceptionCode.canceled
+            ? 'Google sign-in was canceled.'
+            : 'Google sign-in failed. Please try again.');
+      }
+      final idToken = account.authentication.idToken;
+      if (idToken == null) throw AuthException('Google sign-in failed. Please try again.');
+      await _db.auth.signInWithIdToken(provider: sb.OAuthProvider.google, idToken: idToken);
+      return AuthUser(account.email);
+    });
 
 /// Returns setup details if this account still needs Google Authenticator,
 /// or `null` if it already has it (then only the 6-digit code is needed).

@@ -11,6 +11,7 @@ import '../../../models/app_event.dart';
 import '../../../widgets/state_views.dart';
 import '../controllers/events_controller.dart';
 import '../widgets/event_card.dart';
+import '../widgets/facebook_post_embed.dart';
 import '../widgets/events_header.dart';
 import '../widgets/events_theme.dart';
 
@@ -19,7 +20,7 @@ import '../widgets/events_theme.dart';
 /// Follows the Figma "Event Details" frame: orange header with the title and
 /// time, a large image, the orange location pill with distance, the History
 /// / About text, and Similar Events. Also shows what the spec asks for:
-/// organizer, source link, and the AI-found badge.
+/// organizer, source link, the Verified Event badge and the original Facebook post.
 ///
 /// TODO(events): closures on the map, "Remind me" and area alerts (S21),
 /// and Dinagyang festival mode.
@@ -106,6 +107,7 @@ class _EventDetailView extends StatelessWidget {
                     aspectRatio: 1.15,
                     child: EventImagePlaceholder(
                       category: event.category,
+                      imageUrl: event.imageUrl,
                       size: double.infinity,
                       iconSize: 96,
                     ),
@@ -114,23 +116,26 @@ class _EventDetailView extends StatelessWidget {
                 const SizedBox(height: 14),
                 _LocationPill(event: event),
                 const SizedBox(height: 14),
-                if (event.lat != null && event.lng != null) ...[
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: () => context.go(
-                        AppRoutes.mapTo(
-                          lat: event.lat!,
-                          lng: event.lng!,
-                          name: event.title,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    MarkEventButton(eventId: event.id),
+                    if (event.lat != null && event.lng != null)
+                      OutlinedButton.icon(
+                        onPressed: () => context.go(
+                          AppRoutes.mapTo(
+                            lat: event.lat!,
+                            lng: event.lng!,
+                            name: event.title,
+                          ),
                         ),
+                        icon: const Icon(Icons.map_outlined),
+                        label: const Text('Show on map'),
                       ),
-                      icon: const Icon(Icons.map_outlined),
-                      label: const Text('Show on map'),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
+                  ],
+                ),
+                const SizedBox(height: 14),
                 _InfoRow(
                   Icons.calendar_today,
                   formatDateRange(event.startsAt, event.endsAt),
@@ -146,11 +151,10 @@ class _EventDetailView extends StatelessWidget {
                   _InfoRow(Icons.confirmation_number_outlined, event.price!),
                 if (event.aiFound) ...[
                   const SizedBox(height: 8),
-                  const Row(children: [AiFoundBadge()]),
+                  const Row(children: [VerifiedBadge()]),
                   const SizedBox(height: 4),
                   Text(
-                    'Found by AI from a public post and checked by an admin. '
-                    'Details can change, so check the source.',
+                    'Details can change, so check the original post.',
                     style: textTheme.bodySmall,
                   ),
                 ],
@@ -167,6 +171,18 @@ class _EventDetailView extends StatelessWidget {
                   event.description ?? 'No description yet.',
                   style: textTheme.bodyMedium,
                 ),
+                if (FacebookPostEmbed.supports(event.sourceUrl)) ...[
+                  const SizedBox(height: 16),
+                  Text(
+                    'Original post',
+                    style: textTheme.titleLarge?.copyWith(
+                      color: EventsColors.crimson,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FacebookPostEmbed(postUrl: event.sourceUrl!),
+                ],
                 if (event.ticketLink != null || event.sourceUrl != null) ...[
                   const SizedBox(height: 12),
                   Wrap(
@@ -204,6 +220,7 @@ class _EventDetailView extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: EventImagePlaceholder(
                         category: e.category,
+                        imageUrl: e.imageUrl,
                         size: 56,
                         iconSize: 26,
                       ),

@@ -34,6 +34,18 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
   DateTime _focusedDay = DateTime.now();
   DateTime _selectedDay = DateTime.now();
 
+  /// Month picked in the Past Events dropdown (null = this month).
+  DateTime? _pastMonth;
+
+  /// Sections opened with "View all".
+  final Set<String> _expanded = {};
+
+  static const _pageSize = 5;
+  static const _monthNames = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ];
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -122,14 +134,17 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
     );
   }
 
-  /// Ongoing + Upcoming sections (Figma layout).
+  /// Ongoing, Upcoming and Past sections (Figma layout). Each shows the first
+  /// [_pageSize] events with a "View all" button (progressive disclosure).
   List<Widget> _buildLists(List<AppEvent> events, DateTime now) {
-    final ongoing = events.where((e) => e.isOngoing(now)).toList();
-    // One year ahead is enough and avoids listing next year's copy twice.
-    final horizon = now.add(const Duration(days: 365));
-    final upcoming = events.where((e) => e.isUpcoming(now) && e.startsAt.isBefore(horizon)).toList();
+    final sections = splitEvents(events, now);
+    final months = pastMonths(now);
+    final month = months.contains(_pastMonth) ? _pastMonth! : months.first;
+    final past = sections.past
+        .where((e) => e.startsAt.year == month.year && e.startsAt.month == month.month)
+        .toList();
 
-    if (ongoing.isEmpty && upcoming.isEmpty) {
+    if (sections.ongoing.isEmpty && sections.upcoming.isEmpty && sections.past.isEmpty) {
       return [
         const SizedBox(height: 40),
         EmptyView(
@@ -140,17 +155,58 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
       ];
     }
     return [
-      if (ongoing.isNotEmpty) ...[
+      if (sections.ongoing.isNotEmpty) ...[
         const _SectionTitle('Ongoing Events', color: EventsColors.crimson),
-        for (final e in ongoing) EventCard(event: e, onTap: () => _openEvent(e)),
+        ..._section('ongoing', sections.ongoing),
       ],
       const _SectionTitle('Upcoming Events'),
-      if (upcoming.isEmpty)
+      if (sections.upcoming.isEmpty)
         const Padding(
           padding: EdgeInsets.symmetric(vertical: 16),
           child: Text('No upcoming events match your filters.'),
         ),
-      for (final e in upcoming) EventCard(event: e, onTap: () => _openEvent(e)),
+      ..._section('upcoming', sections.upcoming),
+      Row(
+        children: [
+          const Expanded(child: _SectionTitle('Past Events')),
+          // Only months that have passed, within the Past Events window.
+          DropdownButton<DateTime>(
+            value: month,
+            underline: const SizedBox.shrink(),
+            items: [
+              for (final m in months)
+                DropdownMenuItem(value: m, child: Text('${_monthNames[m.month - 1]} ${m.year}')),
+            ],
+            onChanged: (m) => setState(() {
+              _pastMonth = m;
+              _expanded.remove('past');
+            }),
+          ),
+        ],
+      ),
+      if (past.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          child: Text('No past events in ${_monthNames[month.month - 1]} ${month.year}.'),
+        ),
+      ..._section('past', past, faded: true),
+    ];
+  }
+
+  /// The first [_pageSize] cards of a section, plus a "View all" / "Show less" button.
+  List<Widget> _section(String key, List<AppEvent> events, {bool faded = false}) {
+    final open = _expanded.contains(key);
+    final shown = open ? events : events.take(_pageSize);
+    return [
+      for (final e in shown)
+        Opacity(opacity: faded ? 0.6 : 1, child: EventCard(event: e, onTap: () => _openEvent(e))),
+      if (events.length > _pageSize)
+        Center(
+          child: TextButton(
+            onPressed: () => setState(() => open ? _expanded.remove(key) : _expanded.add(key)),
+            child: Text(open ? 'Show less' : 'View all (${events.length})'),
+          ),
+        ),
     ];
   }
 
@@ -167,7 +223,7 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
           side: const BorderSide(color: EventsColors.border),
         ),
         child: TableCalendar<AppEvent>(
-          firstDay: DateTime(now.year, now.month, 1),
+          firstDay: pastWindowStart(now), // same range as Past Events
           lastDay: DateTime(now.year + 1, 12, 31),
           focusedDay: _focusedDay,
           selectedDayPredicate: (day) => isSameDay(day, _selectedDay),

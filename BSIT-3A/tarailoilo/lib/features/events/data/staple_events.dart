@@ -9,9 +9,10 @@ import '../../../models/app_event.dart';
 ///
 /// TODO(content): have the Iloilo City Tourism Office verify these entries.
 abstract final class StapleEvents {
-  /// All staple events for [year] and the year after, sorted by start date.
+  /// Staple events for last year, this year and next year, sorted by start
+  /// date. Last year is needed for Past Events in January–March.
   static List<AppEvent> forUpcomingYears(DateTime now) {
-    final events = [..._forYear(now.year), ..._forYear(now.year + 1)];
+    final events = [..._forYear(now.year - 1), ..._forYear(now.year), ..._forYear(now.year + 1)];
     events.sort((a, b) => a.startsAt.compareTo(b.startsAt));
     return events;
   }

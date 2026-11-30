@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/remote/supabase_service.dart';
+import '../features/auth/controllers/auth_service.dart' as auth;
 import '../features/auth/screens/auth_screens.dart';
 import '../features/auth/screens/terms_screen.dart';
 import '../features/chatbot/screens/chatbot_screen.dart';
@@ -79,7 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'code',
             builder: (context, state) => OtpScreen(
               email: SupabaseService.currentUser?.email ?? '',
-              onVerified: () => ref.read(sessionProvider.notifier).signedIn(),
+              onVerified: () async {
+                // A first-time Google user has no profile yet: fill it in first.
+                final profile = await auth.loadProfile().catchError((_) => null);
+                if (!context.mounted) return;
+                if (profile?['first_name'] == null) {
+                  context.push(AppRoutes.info);
+                } else {
+                  ref.read(sessionProvider.notifier).signedIn();
+                }
+              },
             ),
           ),
           GoRoute(

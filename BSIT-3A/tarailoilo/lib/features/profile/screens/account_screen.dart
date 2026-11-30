@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/favorites.dart';
+import '../../../app/marked_events.dart';
+import '../../events/controllers/events_controller.dart';
 import '../../../widgets/components.dart' show Collection;
 import '../../../data/content.dart';
 import '../../../data/content_repository.dart';
@@ -56,6 +58,11 @@ class AccountScreen extends ConsumerWidget {
     final user = scope.user;
     final guest = scope.isGuest;
     final favoriteIds = ref.watch(favoritesProvider);
+    final allEvents = ref.watch(eventsFeedProvider).value;
+    final markedEvents = [
+      for (final id in ref.watch(markedEventsProvider))
+        if (allEvents?.byId(id) case final e?) eventToItem(e),
+    ];
     return AccountScaffold(
       route: AccountRoute.account,
       onBack: onBack,
@@ -102,8 +109,11 @@ class AccountScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 28),
 
-          // Events have no detail page yet, so tapping a card only plays the effect.
-          Collection(title: 'Events You Have Marked', items: kEvents, onOpen: (_) {}),
+          // Events the user bookmarked (newest first); tapping opens the event.
+          if (markedEvents.isEmpty)
+            _EmptyMarkedEvents(guest: guest)
+          else
+            Collection(title: 'Events You Have Marked', items: markedEvents, onOpen: onOpenItem),
           const SizedBox(height: 14),
           Collection(title: 'Foods Archive', items: kFoods, onOpen: onOpenItem),
           const SizedBox(height: 30),
@@ -151,11 +161,40 @@ class _EmptyFavorites extends StatelessWidget {
   final bool guest;
 
   @override
+  Widget build(BuildContext context) => _EmptyCollection(
+        title: 'Favorites',
+        message: guest
+            ? 'Log in to save your favorite landmarks here.'
+            : 'No favorites yet. Tap Add to Favorites on a landmark to save it here.',
+      );
+}
+
+/// Shown in place of "Events You Have Marked" until an event is bookmarked.
+class _EmptyMarkedEvents extends StatelessWidget {
+  const _EmptyMarkedEvents({required this.guest});
+  final bool guest;
+
+  @override
+  Widget build(BuildContext context) => _EmptyCollection(
+        title: 'Events You Have Marked',
+        message: guest
+            ? 'Log in to mark events and keep them here.'
+            : 'No marked events yet. Tap the bookmark on an event to keep it here.',
+      );
+}
+
+/// Section title + a bordered note, used when a collection has no cards.
+class _EmptyCollection extends StatelessWidget {
+  const _EmptyCollection({required this.title, required this.message});
+  final String title;
+  final String message;
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Favorites', style: jost(size: 22.4, weight: FontWeight.w600, color: AppColors.pur)),
+        Text(title, style: jost(size: 22.4, weight: FontWeight.w600, color: AppColors.pur)),
         const SizedBox(height: 12),
         Container(
           width: double.infinity,
@@ -165,12 +204,7 @@ class _EmptyFavorites extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: rgba(205, 123, 180, .55), width: 1.5),
           ),
-          child: Text(
-            guest
-                ? 'Log in to save your favorite landmarks here.'
-                : 'No favorites yet. Tap Add to Favorites on a landmark to save it here.',
-            style: jost(size: 14.4, height: 1.5, color: AppColors.soft),
-          ),
+          child: Text(message, style: jost(size: 14.4, height: 1.5, color: AppColors.soft)),
         ),
       ],
     );

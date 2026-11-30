@@ -10,6 +10,8 @@ import '../../auth/controllers/terms_acceptance.dart';
 import '../../profile/widgets/account_widgets.dart'
     show showLoginRequiredDialog;
 import '../../../widgets/favorite_button.dart' show requireAccount;
+import '../../../models/app_event.dart';
+import '../../events/controllers/events_controller.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -40,6 +42,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final isGuest = ref.watch(sessionProvider.select((s) => s.isGuest));
     void openChat() => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat));
+
+    // Home previews 2 ongoing, 2 upcoming and 2 past events from the Events feed.
+    final events = ref.watch(eventsFeedProvider).value?.events ?? const <AppEvent>[];
+    final sections = splitEvents(events, DateTime.now());
+    final eventGroups = {
+      'Ongoing Events': sections.ongoing.take(2).map(eventToItem).toList(),
+      'Upcoming Events': sections.upcoming.take(2).map(eventToItem).toList(),
+      'Past Events': sections.past.take(2).map(eventToItem).toList(),
+    };
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(
@@ -56,6 +67,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               lensLocked: isGuest,
               onLensLocked: () => _askLogin('TARA Lens'),
               onPhrasebook: () => context.go(AppRoutes.language),
+              eventGroups: eventGroups,
             ),
           ),
           FloatingTata(

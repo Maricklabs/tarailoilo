@@ -1,37 +1,124 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/marked_events.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../models/app_event.dart';
+import '../../../widgets/favorite_button.dart' show requireAccount;
 import 'events_theme.dart';
 
-/// Square category tile used where the Figma design shows a photo.
-///
-/// Placeholder until the team has photos it is allowed to use (scraped
-/// Facebook images must not be reposted).
+/// Bookmark toggle for an event ("Events You Have Marked" in Account).
+/// Guests get the "Log in to unlock" prompt instead.
+class MarkEventButton extends ConsumerWidget {
+  const MarkEventButton({super.key, required this.eventId, this.compact = false});
+
+  final String eventId;
+
+  /// Small icon for cards; otherwise an icon with a "Mark" / "Marked" label.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final marked = ref.watch(markedEventsProvider).contains(eventId);
+    void toggle() => requireAccount(
+          context,
+          'Marking events',
+          () => ref.read(markedEventsProvider.notifier).toggle(eventId),
+        );
+    final icon = Icon(marked ? Icons.bookmark : Icons.bookmark_border, color: EventsColors.orange);
+    if (compact) {
+      return IconButton(
+        tooltip: marked ? 'Unmark event' : 'Mark event',
+        padding: const EdgeInsets.only(left: 6),
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        onPressed: toggle,
+        icon: icon,
+      );
+    }
+    return OutlinedButton.icon(
+      onPressed: toggle,
+      icon: icon,
+      label: Text(marked ? 'Marked' : 'Mark'),
+    );
+  }
+}
+
+/// An event's picture, trying in order:
+/// 1. the Facebook post photo ([imageUrl]); downloaded once, then kept on
+///    the phone by cached_network_image, so it also shows offline;
+/// 2. the category photo ([EventCategory.imagePath]);
+/// 3. a colored tile with the category icon.
 class EventImagePlaceholder extends StatelessWidget {
-  const EventImagePlaceholder({super.key, required this.category, this.size = 110, this.iconSize = 44});
+  const EventImagePlaceholder({
+    super.key,
+    required this.category,
+    this.imageUrl,
+    this.size = 110,
+    this.iconSize = 44,
+  });
 
   final EventCategory category;
+  final String? imageUrl;
   final double size;
   final double iconSize;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Icon tile; [missing] adds "No photo available" (left off while loading).
+    Widget tile({required bool missing}) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: EventsColors.orange.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(category.icon, size: iconSize, color: EventsColors.orange),
+              // Small tiles (Similar Events) only have room for the icon.
+              if (missing && size >= 80) ...[
+                const SizedBox(height: 4),
+                const Text(
+                  'No photo available',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11, color: EventsColors.orange, fontWeight: FontWeight.w600),
+                ),
+              ],
+            ],
+          ),
+        );
+    final categoryPhoto = Image.asset(
+      'assets/contentImg/${category.imagePath}',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: EventsColors.orange.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(category.icon, size: iconSize, color: EventsColors.orange),
+      fit: BoxFit.cover,
+      errorBuilder: (_, _, _) => tile(missing: true),
+    );
+    final url = imageUrl;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: url == null
+          ? categoryPhoto
+          : CachedNetworkImage(
+              imageUrl: url,
+              // Facebook links change daily; cache by the photo itself, not the
+              // query string, so a renewed link doesn't download it again.
+              cacheKey: Uri.parse(url).replace(query: '').toString(),
+              width: size,
+              height: size,
+              fit: BoxFit.cover,
+              placeholder: (_, _) => tile(missing: false),
+              errorWidget: (_, _, _) => categoryPhoto,
+            ),
     );
   }
 }
 
-/// Small badge shown on events found by the AI pipeline (spec S20).
-class AiFoundBadge extends StatelessWidget {
-  const AiFoundBadge({super.key});
+/// Small badge shown on events that an admin approved (spec S20).
+class VerifiedBadge extends StatelessWidget {
+  const VerifiedBadge({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +129,7 @@ class AiFoundBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
-        'AI-found, admin-verified',
+        'Verified Event',
         style: TextStyle(fontSize: 10, color: Colors.deepPurple.shade700, fontWeight: FontWeight.w600),
       ),
     );
@@ -77,7 +164,7 @@ class EventCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EventImagePlaceholder(category: event.category),
+              EventImagePlaceholder(category: event.category, imageUrl: event.imageUrl),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -101,12 +188,16 @@ class EventCard extends StatelessWidget {
                       style: body,
                     ),
                     Text(event.venue ?? 'TBA', maxLines: 1, overflow: TextOverflow.ellipsis, style: body),
+                    if (event.aiFound) ...[
+                      const SizedBox(height: 4),
+                      const VerifiedBadge(),
+                    ],
                     const SizedBox(height: 6),
                     Row(
                       children: [
                         Text('Details.....', style: body),
                         const Spacer(),
-                        if (event.aiFound) const AiFoundBadge(),
+                        MarkEventButton(eventId: event.id, compact: true),
                       ],
                     ),
                   ],

@@ -24,7 +24,12 @@ class Home extends StatefulWidget {
     required this.lensLocked,
     required this.onLensLocked,
     required this.onPhrasebook,
+    this.eventGroups = const {},
   });
+
+  /// Real events for the Home preview, e.g. {'Ongoing Events': [..2],
+  /// 'Upcoming Events': [..2], 'Past Events': [..2]}. Empty groups are hidden.
+  final Map<String, List<ContentItem>> eventGroups;
 
   final ScrollController scroll;
   final GlobalKey askKey;
@@ -181,26 +186,32 @@ class _HomeState extends State<Home> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Ongoing Events',
-                      style: jost(
-                        size: 22.4,
-                        weight: FontWeight.w600,
-                        color: AppColors.pur,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    for (var i = 0; i < kEvents.length; i++) ...[
-                      if (i > 0) const SizedBox(height: 14),
-                      Entrance(
-                        delay: Duration(milliseconds: i * 60),
-                        duration: const Duration(milliseconds: 450),
-                        curve: Curves.ease,
-                        from: const Offset(0, 12),
-                        child: EventCard(item: kEvents[i]),
-                      ),
-                    ],
-                    const SizedBox(height: 14),
+                    for (final group in widget.eventGroups.entries)
+                      if (group.value.isNotEmpty) ...[
+                        Text(
+                          group.key,
+                          style: jost(
+                            size: 22.4,
+                            weight: FontWeight.w600,
+                            color: AppColors.pur,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        for (var i = 0; i < group.value.length; i++) ...[
+                          if (i > 0) const SizedBox(height: 14),
+                          Entrance(
+                            delay: Duration(milliseconds: i * 60),
+                            duration: const Duration(milliseconds: 450),
+                            curve: Curves.ease,
+                            from: const Offset(0, 12),
+                            child: GestureDetector(
+                              onTap: () => widget.onOpen(group.value[i]),
+                              child: EventCard(item: group.value[i]),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                      ],
                     Center(
                       child: GlassButton(
                         label: 'See All',

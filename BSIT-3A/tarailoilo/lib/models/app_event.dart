@@ -18,6 +18,11 @@ enum EventCategory {
   /// Placeholder icon shown instead of a photo.
   final IconData icon;
 
+  /// Photo for this category, e.g. `events/festival.jpg` inside
+  /// assets/contentImg/. Drop a photo with that name there and every event
+  /// of the category shows it (scraped Facebook images are never reposted).
+  String get imagePath => 'events/$name.jpg';
+
   /// Reads the database value; unknown values become [other].
   static EventCategory fromName(String? name) => EventCategory.values
       .firstWhere((c) => c.name == name, orElse: () => EventCategory.other);
@@ -47,6 +52,7 @@ class AppEvent {
     this.lng,
     this.organizer,
     this.sourceUrl,
+    this.imageUrl,
     this.price,
     this.ticketLink,
     this.aiFound = false,
@@ -66,6 +72,10 @@ class AppEvent {
   final double? lng;
   final String? organizer;
   final String? sourceUrl;
+
+  /// Photo of the original Facebook post (scraped events only; the link is
+  /// renewed daily on the server). Null for staple events.
+  final String? imageUrl;
   final String? price;
   final String? ticketLink;
 
@@ -110,6 +120,7 @@ class AppEvent {
       lng: (json['lng'] as num?)?.toDouble(),
       organizer: json['organizer'] as String?,
       sourceUrl: json['source_url'] as String?,
+      imageUrl: json['image_url'] as String?,
       price: json['price'] as String?,
       ticketLink: json['ticket_link'] as String?,
       aiFound: json['ai_found'] as bool? ?? false,
@@ -130,6 +141,7 @@ class AppEvent {
         'lng': lng,
         'organizer': organizer,
         'source_url': sourceUrl,
+        'image_url': imageUrl,
         'price': price,
         'ticket_link': ticketLink,
         'ai_found': aiFound,

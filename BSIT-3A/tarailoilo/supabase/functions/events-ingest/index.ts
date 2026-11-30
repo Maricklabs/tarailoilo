@@ -9,6 +9,9 @@
 //                  `events_pending`. An admin approves rows in the Supabase
 //                  Table Editor; a database trigger then copies them into
 //                  `events`. Nothing reaches users without that approval.
+//                  Each pending event also gets the post's photo link and a
+//                  location (OpenStreetMap search, else Gemini's estimate).
+//   step=refresh : renews the expiring Facebook photo links of approved events.
 //
 // Called by pg_cron (see migrations/20261124000100_events_ingest_cron.sql)
 // with the header `x-cron-secret`.
@@ -152,6 +155,8 @@ export type Extraction = {
   price: string | null;
   ticket_link: string | null;
   confidence: number;
+  approx_lat: number | null; // Gemini's estimate, used only if OpenStreetMap finds nothing
+  approx_lng: number | null;
 };
 
 const nullableString = { type: "STRING", nullable: true };
@@ -178,6 +183,8 @@ const RESPONSE_SCHEMA = {
       price: nullableString,
       ticket_link: nullableString,
       confidence: { type: "NUMBER" },
+      approx_lat: { type: "NUMBER", nullable: true },
+      approx_lng: { type: "NUMBER", nullable: true },
     },
     required: ["post_index", "is_event", "is_iloilo", "category", "confidence"],
   },
@@ -197,6 +204,8 @@ function systemPrompt(today: string): string {
     "Use null for anything the post does not say. Never invent venues, prices, or links.",
     "title: short English event name. description: 1-2 sentence English summary.",
     "confidence: 0 to 1, how sure you are that the extracted event details are correct.",
+    "approx_lat / approx_lng: your best estimate of the venue's coordinates in decimal degrees,",
+    "only if you know where that place is in Iloilo (e.g. a mall, plaza, church or street); otherwise null.",
   ].join("\n");
 }
 
@@ -318,7 +327,120 @@ async function insertPending(row: Record<string, unknown>): Promise<boolean> {
 }
 
 // ---------------------------------------------------------------------
-// The two steps
+// Photo and location for each event
+// ---------------------------------------------------------------------
+
+/** Rough box around Iloilo Province; coordinates outside it are rejected. */
+const ILOILO = { south: 10.4, north: 11.6, west: 121.9, east: 123.2 };
+
+export function insideIloilo(lat: number | null | undefined, lng: number | null | undefined): boolean {
+  return lat != null && lng != null &&
+    lat >= ILOILO.south && lat <= ILOILO.north && lng >= ILOILO.west && lng <= ILOILO.east;
+}
+
+/**
+ * Link to the post's photo, read from Facebook's official embed page (the
+ * scraper itself does not return it). Facebook photo links expire after a
+ * few days, so the daily `refresh` step asks for a fresh one. The photo is
+ * only linked, never copied into our storage.
+ */
+export async function fetchPostImage(postUrl: string): Promise<string | null> {
+  try {
+    const embed = "https://www.facebook.com/plugins/post.php?" +
+      new URLSearchParams({ href: postUrl, show_text: "true", width: "500" });
+    const res = await fetchWithTimeout(embed, { headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14)" } }, 15_000);
+    if (!res.ok) return null;
+    // "t39.30808-6" marks post photos ("-1" would be the page's profile picture).
+    const m = (await res.text()).match(/https:[^"\s]*?t39\.30808-6[^"\s]*/);
+    return m ? m[0].split("\\/").join("/").split("&amp;").join("&") : null;
+  } catch {
+    return null;
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Names to try on OpenStreetMap, most specific first: the full venue, each
+ * comma part, then the first part with words dropped from the end
+ * ("Iloilo Business Park Sales and Information Center" → … →
+ * "Iloilo Business Park"). At most 5 tries (1 request per second).
+ */
+export function venueSearchNames(venue: string | null): string[] {
+  if (!venue) return [];
+  const parts = venue.split(",").map((p) => p.trim()).filter(Boolean);
+  const words = (parts[0] ?? "").split(/\s+/);
+  const shorter = [];
+  for (let n = words.length - 1; n >= 2; n--) shorter.push(words.slice(0, n).join(" "));
+  return [...new Set([venue.trim(), ...parts, ...shorter])].slice(0, 5);
+}
+
+/**
+ * Venue coordinates: first an OpenStreetMap search limited to Iloilo (free;
+ * its policy allows 1 request per second), then Gemini's estimate. Anything
+ * outside Iloilo is rejected. The admin can still fix lat/lng in `extracted`.
+ */
+export async function locateVenue(
+  venue: string | null,
+  approx: { approx_lat: number | null; approx_lng: number | null },
+): Promise<{ lat: number; lng: number; location_source: string } | null> {
+  for (const name of venueSearchNames(venue)) {
+    try {
+      await sleep(1100);
+      const q = new URLSearchParams({
+        q: name,
+        format: "json",
+        limit: "1",
+        countrycodes: "ph",
+        bounded: "1",
+        viewbox: `${ILOILO.west},${ILOILO.north},${ILOILO.east},${ILOILO.south}`,
+      });
+      const res = await fetchWithTimeout(`https://nominatim.openstreetmap.org/search?${q}`, {
+        headers: { "User-Agent": "TaraIlo-events-ingest/1.0 (student project)" },
+      }, 15_000);
+      const hits = res.ok ? ((await res.json()) as { lat: string; lon: string }[]) : [];
+      const lat = Number(hits[0]?.lat), lng = Number(hits[0]?.lon);
+      if (hits.length && insideIloilo(lat, lng)) return { lat, lng, location_source: "openstreetmap" };
+    } catch {
+      break; // Search unavailable: fall back to the AI estimate.
+    }
+  }
+  if (insideIloilo(approx.approx_lat, approx.approx_lng)) {
+    return { lat: approx.approx_lat!, lng: approx.approx_lng!, location_source: "ai_estimate" };
+  }
+  return null;
+}
+
+/** Photo link + location added to an event's extracted JSON. */
+export async function enrichEvent(postUrl: string, r: Extraction): Promise<Record<string, unknown>> {
+  const [image_url, place] = await Promise.all([fetchPostImage(postUrl), locateVenue(r.venue, r)]);
+  return { image_url, ...(place ?? {}) };
+}
+
+/**
+ * Daily: renews the expiring Facebook photo links of approved scraped events
+ * shown in the app (the last 12 months).
+ * shortcut: one request per event; batch or limit it if there are hundreds.
+ */
+export async function refreshImages(): Promise<number> {
+  const since = new Date(Date.now() - 365 * 86400_000).toISOString();
+  const res = await db(
+    `events?select=id,source_url&ai_found=eq.true&is_deleted=eq.false&ends_at=gte.${since}&source_url=like.*facebook.com*`,
+  );
+  if (!res.ok) throw new Error(`Read events failed: ${res.status} ${await res.text()}`);
+  let updated = 0;
+  for (const e of (await res.json()) as { id: string; source_url: string }[]) {
+    const image_url = await fetchPostImage(e.source_url);
+    if (!image_url) continue;
+    const patch = await db(`events?id=eq.${e.id}`, { method: "PATCH", body: JSON.stringify({ image_url }) });
+    if (patch.ok) updated++;
+  }
+  console.log("events-ingest refresh: updated", updated, "photo links");
+  return updated;
+}
+
+// ---------------------------------------------------------------------
+// The steps
 // ---------------------------------------------------------------------
 
 export async function processLatestScrape(): Promise<Record<string, number>> {
@@ -345,12 +467,15 @@ export async function processLatestScrape(): Promise<Record<string, number>> {
       }
     }
 
+    // Only events going to the admin get a photo link and a location.
+    const extras = status === "pending" ? await enrichEvent(post.url, result) : {};
+
     const row = {
       raw_text: post.text,
       post_url: post.url,
       source: post.source,
       posted_at: post.postedAt,
-      extracted: result,
+      extracted: { ...result, ...extras },
       confidence: result.confidence,
       dedupe_hash: hash,
       status,
@@ -379,8 +504,9 @@ export async function handler(req: Request): Promise<Response> {
     if (step === "start") {
       return Response.json({ ok: true, step, apify: await startScrape() });
     }
-    if (step === "process") {
-      const job = processLatestScrape().catch((err) => console.error("process failed:", err));
+    if (step === "process" || step === "refresh") {
+      const job = (step === "process" ? processLatestScrape() : refreshImages())
+        .catch((err) => console.error(`${step} failed:`, err));
       // Answer pg_cron right away and keep working in the background.
       // deno-lint-ignore no-explicit-any
       const runtime = (globalThis as any).EdgeRuntime;
