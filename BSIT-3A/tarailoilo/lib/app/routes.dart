@@ -45,16 +45,10 @@ abstract final class AppRoutes {
   static String scan({String mode = 'dish'}) => '/scan?mode=$mode'; // S12
   static const scanResult = '/scan/result'; // S13
 
-  // ---- Admin (role-guarded) ----
-  static const admin = '/admin'; // A1
-  static const adminContent = '/admin/content'; // A2
-  static const adminEvents = '/admin/events'; // A3
-  static const adminRestaurants = '/admin/restaurants'; // A4
-  static const adminUsers = '/admin/users'; // A5
-
   static const loginEmail = '/login/email';
+  static const loginCode = '/login/code'; // Authenticator code after password
   static const register = '/login/register';
-  static const otp = '/login/otp';
+  static const otp = '/login/otp'; // Authenticator setup during sign-up
   static const info = '/login/info';
   static const guest = '/login/guest';
   static const terms = '/terms';

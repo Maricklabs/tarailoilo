@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/admin/screens/admin_content_screen.dart';
-import '../features/admin/screens/admin_dashboard_screen.dart';
-import '../features/admin/screens/admin_events_screen.dart';
-import '../features/admin/screens/admin_restaurants_screen.dart';
-import '../features/admin/screens/admin_users_screen.dart';
+import '../data/remote/supabase_service.dart';
 import '../features/auth/screens/auth_screens.dart';
 import '../features/auth/screens/terms_screen.dart';
 import '../features/chatbot/screens/chatbot_screen.dart';
@@ -34,15 +30,15 @@ import 'providers.dart';
 import 'routes.dart';
 
 /// Navigator that sits above the bottom navigation. Routes that use it
-/// (chat, scan, admin, show mode) cover the whole screen and hide the tabs.
+/// (chat, scan, show mode) cover the whole screen and hide the tabs.
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 /// Builds the app's [GoRouter].
 ///
 /// * The 5 tabs use a [StatefulShellRoute], so each tab keeps its own back
 ///   stack and scroll position when you switch tabs.
-/// * [_redirect] is the single place that decides splash → onboarding →
-///   login → tabs, and blocks non-admins from `/admin`.
+/// * [_redirect] is the single place that decides splash → login → tabs.
+///   Admin tools are not in this app; they live in the separate admin website.
 /// * The router re-checks the redirect whenever [sessionProvider] changes.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
@@ -75,7 +71,15 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => LoginScreen(
               onBack: () => context.pop(),
               onOpenTerms: () => context.push(AppRoutes.terms),
-              onDone: () => ref.read(sessionProvider.notifier).signInStub(),
+              // Password accepted; next comes the Google Authenticator code.
+              onDone: () => context.push(AppRoutes.loginCode),
+            ),
+          ),
+          GoRoute(
+            path: 'code',
+            builder: (context, state) => OtpScreen(
+              email: SupabaseService.currentUser?.email ?? '',
+              onVerified: () => ref.read(sessionProvider.notifier).signedIn(),
             ),
           ),
           GoRoute(
@@ -98,7 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => InfoScreen(
               onBack: () => context.go(AppRoutes.register),
               onOpenTerms: () => context.push(AppRoutes.terms),
-              onComplete: () => ref.read(sessionProvider.notifier).signInStub(),
+              onComplete: () => ref.read(sessionProvider.notifier).signedIn(),
             ),
           ),
           GoRoute(
@@ -278,31 +282,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-
-      // ---------------- Admin (guarded in _redirect) ----------------
-      GoRoute(
-        path: AppRoutes.admin,
-        parentNavigatorKey: _rootNavigatorKey,
-        builder: (context, state) => const AdminDashboardScreen(),
-        routes: [
-          GoRoute(
-            path: 'content',
-            builder: (context, state) => const AdminContentScreen(),
-          ),
-          GoRoute(
-            path: 'events',
-            builder: (context, state) => const AdminEventsScreen(),
-          ),
-          GoRoute(
-            path: 'restaurants',
-            builder: (context, state) => const AdminRestaurantsScreen(),
-          ),
-          GoRoute(
-            path: 'users',
-            builder: (context, state) => const AdminUsersScreen(),
-          ),
-        ],
-      ),
     ],
   );
 });
@@ -310,7 +289,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 /// Decides where the user is allowed to go. Returns `null` to stay put, or a
 /// path to send the user somewhere else.
 ///
-/// Order of checks: splash → first-run onboarding → login/guest → admin role.
+/// Order of checks: splash → login/guest → tabs.
 String? _redirect(AppSession session, GoRouterState state) {
   final path = state.matchedLocation;
   final atSplash = path == AppRoutes.splash;
@@ -326,10 +305,5 @@ String? _redirect(AppSession session, GoRouterState state) {
 
   // 3. Once inside, never show splash or login again.
   if (atSplash || atLogin) return AppRoutes.home;
-
-  // 4. Admin pages are only for admins.
-  if (path.startsWith(AppRoutes.admin) && !session.isAdmin) {
-    return AppRoutes.home;
-  }
   return null;
 }

@@ -31,6 +31,14 @@ abstract final class SupabaseService {
   /// The logged-in user, or `null` (also `null` when Supabase is off).
   static User? get currentUser => _ready ? client.auth.currentUser : null;
 
+  /// A saved session that already passed the Google Authenticator code
+  /// (Supabase calls this assurance level "aal2"). A password-only session
+  /// (aal1) does not count as signed in.
+  static bool get hasVerifiedSession =>
+      _ready &&
+      client.auth.mfa.getAuthenticatorAssuranceLevel().currentLevel ==
+          AuthenticatorAssuranceLevels.aal2;
+
   /// Signs out of Supabase if it is configured.
   static Future<void> signOut() async {
     if (_ready) await client.auth.signOut();

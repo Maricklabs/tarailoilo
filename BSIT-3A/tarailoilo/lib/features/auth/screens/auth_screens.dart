@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '/data/terms_content.dart';
 import '../controllers/auth_service.dart' as auth;
 import '../controllers/terms_acceptance.dart';
@@ -384,6 +386,9 @@ class _SignInScreenState extends State<SignInScreen> {
 }
 
 /* FRAME 8 */
+/// Verify screen for Google Authenticator. During sign-up (or when an
+/// account never finished setup) it shows the QR code / setup key first;
+/// at login it only asks for the 6-digit code.
 class OtpScreen extends StatefulWidget {
   const OtpScreen({super.key, required this.email, required this.onVerified});
   final String email;
@@ -406,9 +411,36 @@ class _OtpScreenState extends State<OtpScreen> {
   String _error = '';
   String _notice = '';
 
+  /// Non-null while Google Authenticator still has to be set up.
+  auth.TotpSetup? _setup;
+  bool _loading = true;
+  bool _loadFailed = false;
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _loadFailed = false;
+      _error = '';
+    });
+    try {
+      final setup = await auth.startAuthenticator(widget.email);
+      if (mounted) setState(() => _setup = setup);
+    } catch (err) {
+      if (mounted) {
+        setState(() {
+          _error = _msg(err);
+          _loadFailed = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _load();
     for (var i = 0; i < 6; i++) {
       _nodes[i].addListener(() {
         if (!mounted) return;
@@ -491,26 +523,56 @@ class _OtpScreenState extends State<OtpScreen> {
       return;
     }
     try {
-      await auth.verifyOtp(widget.email, code);
+      await auth.verifyAuthenticator(code, factorId: _setup?.factorId);
       widget.onVerified();
     } catch (err) {
       if (mounted) setState(() => _error = _msg(err));
     }
   }
 
-  Future<void> _resend() async {
-    setState(() => _error = '');
-    try {
-      await auth.resendOtp(widget.email);
-      if (!mounted) return;
-      for (var k = 0; k < 6; k++) {
-        _setAt(k, '');
-      }
-      _focusAt(0);
-      setState(() => _notice = 'A new code was sent to ${widget.email}.');
-    } catch (err) {
-      if (mounted) setState(() => _error = _msg(err));
-    }
+  /// QR code, "open the app" link and setup key, shown only during setup.
+  Widget _setupPanel(auth.TotpSetup s) {
+    return Column(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+          child: SvgPicture.string(s.qrSvg, width: 170, height: 170),
+        ),
+        const SizedBox(height: 10),
+        // Most users install Google Authenticator on this same phone, so
+        // they cannot scan their own screen: open the app directly instead.
+        ClickLink(
+          text: 'Open Google Authenticator',
+          color: AppColors.pink,
+          fontSize: 14.4,
+          onTap: () => launchUrl(Uri.parse(s.uri), mode: LaunchMode.externalApplication),
+        ),
+        const SizedBox(height: 8),
+        Text('Or enter this setup key:', style: jost(size: 13.6, color: const Color(0xFF333333))),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(
+              child: SelectableText(
+                s.secret,
+                textAlign: TextAlign.center,
+                style: jost(size: 14.4, weight: FontWeight.w700),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Copy setup key',
+              icon: const Icon(Icons.copy, size: 18, color: AppColors.pink),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: s.secret));
+                setState(() => _notice = 'Setup key copied.');
+              },
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+    );
   }
 
   Widget _box(int i, double h) {
@@ -637,11 +699,22 @@ class _OtpScreenState extends State<OtpScreen> {
                               ),
                             ),
                             const SizedBox(height: 16),
+                            if (_loading)
+                              const Padding(
+                                padding: EdgeInsets.all(24),
+                                child: CircularProgressIndicator(color: AppColors.pink),
+                              )
+                            else ...[
+                            if (_setup != null) _setupPanel(_setup!),
                             Text.rich(
                               TextSpan(
                                 style: jost(size: 16, height: 1.45),
                                 children: [
-                                  const TextSpan(text: 'We sent a six-digit verification code to '),
+                                  TextSpan(
+                                    text: _setup != null
+                                        ? 'Add TaraIlo to Google Authenticator, then enter the 6-digit code it shows for '
+                                        : 'Enter the 6-digit code from Google Authenticator for ',
+                                  ),
                                   TextSpan(
                                     text: widget.email,
                                     style: jost(size: 16, weight: FontWeight.w700, height: 1.45),
@@ -671,30 +744,21 @@ class _OtpScreenState extends State<OtpScreen> {
                                   ],
                                 );
                               }),
+                            ],
                             if (_error.isNotEmpty) msg(_error),
                             if (_notice.isNotEmpty) msg(_notice),
                             const SizedBox(height: 16),
-                            Text.rich(
-                              TextSpan(
-                                style: jost(size: 13.6, color: const Color(0xFF333333), height: 1.45),
-                                children: [
-                                  const TextSpan(text: "Didn't receive code? "),
-                                  WidgetSpan(
-                                    alignment: PlaceholderAlignment.baseline,
-                                    baseline: TextBaseline.alphabetic,
-                                    child: ClickLink(
-                                      text: 'Resend OTP',
-                                      color: AppColors.pink,
-                                      fontSize: 13.6,
-                                      onTap: _resend,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                            Text(
+                              'The code changes every 30 seconds.',
                               textAlign: TextAlign.center,
+                              style: jost(size: 13.6, color: const Color(0xFF333333), height: 1.45),
                             ),
                             const SizedBox(height: 16),
-                            GlassButton(label: 'Verify email', color: GlassColor.purple, onPressed: _verify),
+                            GlassButton(
+                              label: _loadFailed ? 'Try again' : 'Verify',
+                              color: GlassColor.purple,
+                              onPressed: _loading ? null : (_loadFailed ? _load : _verify),
+                            ),
                           ],
                         ),
                       ),

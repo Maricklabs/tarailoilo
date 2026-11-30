@@ -63,9 +63,6 @@ class ProfileScreen extends ConsumerWidget {
       onDeleteAccount: leave, // TODO(backend): delete the account first
       onLoginRequired: leave,
       onOpenJourney: () => context.push(AppRoutes.placesPassed),
-      isAdmin: session.isAdmin,
-      onOpenAdmin: () => context.push(AppRoutes.admin),
-      onDebugAdminChanged: controller.setDebugAdmin,
     );
   }
 }

@@ -32,6 +32,7 @@ abstract final class PrefKeys {
   static const onboardingDone = 'onboarding_done';
   static const isGuest = 'is_guest';
   static const language = 'language';
+  static const rememberMe = 'remember_me';
 }
 
 /// Everything the router needs to know about who is using the app.
@@ -41,7 +42,6 @@ class AppSession {
     required this.onboardingDone,
     required this.isSignedIn,
     required this.isGuest,
-    required this.isAdmin,
   });
 
   /// S1 finished its sync check and may leave the splash screen.
@@ -50,14 +50,11 @@ class AppSession {
   /// The first-run onboarding (S2) has been completed on this device.
   final bool onboardingDone;
 
-  /// A Supabase user is logged in.
+  /// A Supabase user is logged in AND passed the Google Authenticator code.
   final bool isSignedIn;
 
   /// The user tapped "Continue as guest" on S3.
   final bool isGuest;
-
-  /// The logged-in user has role = 'admin' in `profiles`.
-  final bool isAdmin;
 
   /// Can the user see the bottom navigation (signed in OR guest)?
   bool get canEnterApp => isSignedIn || isGuest;
@@ -67,14 +64,12 @@ class AppSession {
     bool? onboardingDone,
     bool? isSignedIn,
     bool? isGuest,
-    bool? isAdmin,
   }) {
     return AppSession(
       splashDone: splashDone ?? this.splashDone,
       onboardingDone: onboardingDone ?? this.onboardingDone,
       isSignedIn: isSignedIn ?? this.isSignedIn,
       isGuest: isGuest ?? this.isGuest,
-      isAdmin: isAdmin ?? this.isAdmin,
     );
   }
 }
@@ -82,21 +77,25 @@ class AppSession {
 /// Holds and updates the [AppSession]. The router listens to it and
 /// re-runs its redirect whenever the session changes.
 ///
-/// TODO(auth owner): replace [signInStub] with the real Supabase email/password
-/// login that goes through the `auth-guard` Edge Function, and load
-/// `isAdmin` from the `profiles.role` column.
+/// Real sign-in happens in `features/auth/controllers/auth_service.dart`;
+/// this only records the result for the router.
 class SessionController extends Notifier<AppSession> {
   SharedPreferences get _prefs => ref.read(sharedPreferencesProvider);
 
   @override
   AppSession build() {
     final prefs = ref.watch(sharedPreferencesProvider);
+    var signedIn = SupabaseService.hasVerifiedSession;
+    // "Remember this account" was off: end the saved session on app start.
+    if (signedIn && !(prefs.getBool(PrefKeys.rememberMe) ?? true)) {
+      SupabaseService.signOut();
+      signedIn = false;
+    }
     return AppSession(
       splashDone: false,
       onboardingDone: prefs.getBool(PrefKeys.onboardingDone) ?? false,
-      isSignedIn: SupabaseService.currentUser != null,
+      isSignedIn: signedIn,
       isGuest: prefs.getBool(PrefKeys.isGuest) ?? false,
-      isAdmin: false,
     );
   }
 
@@ -115,18 +114,19 @@ class SessionController extends Notifier<AppSession> {
     state = state.copyWith(isGuest: true);
   }
 
-  /// Placeholder login so the navigation can be tested before auth exists.
-  void signInStub() => state = state.copyWith(isSignedIn: true, isGuest: false);
+  /// Called after the Authenticator code is accepted (login) or the
+  /// profile is saved (sign-up). The router then opens the tabs.
+  Future<void> signedIn() async {
+    await _prefs.setBool(PrefKeys.isGuest, false);
+    state = state.copyWith(isSignedIn: true, isGuest: false);
+  }
 
   /// Logs out (Supabase + guest flag) and sends the user back to S3.
   Future<void> signOut() async {
     await SupabaseService.signOut();
     await _prefs.setBool(PrefKeys.isGuest, false);
-    state = state.copyWith(isSignedIn: false, isGuest: false, isAdmin: false);
+    state = state.copyWith(isSignedIn: false, isGuest: false);
   }
-
-  /// DEBUG ONLY: lets developers open the admin screens before roles exist.
-  void setDebugAdmin(bool value) => state = state.copyWith(isAdmin: value);
 }
 
 final sessionProvider = NotifierProvider<SessionController, AppSession>(

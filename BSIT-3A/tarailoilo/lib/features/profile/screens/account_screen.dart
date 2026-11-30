@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/favorites.dart';
@@ -25,9 +24,6 @@ class AccountScreen extends ConsumerWidget {
     required this.onDeleteAccount,
     required this.onLoginRequired,
     required this.onOpenJourney,
-    this.isAdmin = false,
-    this.onOpenAdmin,
-    this.onDebugAdminChanged,
   });
 
   final VoidCallback onBack;
@@ -42,11 +38,6 @@ class AccountScreen extends ConsumerWidget {
   /// Opens the My Journey page (routes recorded on the Map + places passed).
   final VoidCallback onOpenJourney;
 
-  /// Admins also get an Admin Panel link. [onDebugAdminChanged] drives the debug-only
-  /// "act as admin" switch (shown in debug builds only).
-  final bool isAdmin;
-  final VoidCallback? onOpenAdmin;
-  final ValueChanged<bool>? onDebugAdminChanged;
 
   Future<void> _deleteFlow(BuildContext context) async {
     final confirmed = await showDeleteAccountDialog(context);
@@ -138,27 +129,6 @@ class AccountScreen extends ConsumerWidget {
               const SizedBox(height: 10),
             ],
             const SizedBox(height: 14),
-          ],
-
-          // Admin Panel (admins only) and the debug-only "act as admin" switch.
-          if (isAdmin && onOpenAdmin != null) ...[
-            PressTile(
-              leadingSvg: AcIc.shield,
-              title: 'Admin Panel',
-              onTap: onOpenAdmin!,
-            ),
-            const SizedBox(height: 10),
-          ],
-          // DEBUG ONLY: remove once roles come from Supabase `profiles`.
-          if (kDebugMode && onDebugAdminChanged != null) ...[
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('Dev: act as admin', style: jost(size: 14.4, color: AppColors.soft)),
-              value: isAdmin,
-              activeThumbColor: AppColors.pur,
-              onChanged: onDebugAdminChanged,
-            ),
-            const SizedBox(height: 4),
           ],
 
           // Log Out sits at the very bottom.

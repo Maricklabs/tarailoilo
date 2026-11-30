@@ -1,8 +1,21 @@
-import 'dart:async';
+import 'dart:io';
 
-/// Front-end only for now. Every function below is a stub with a simulated delay.
-/// Replace the bodies with real calls (Firebase Auth, REST API, etc.) later;
-/// the screens only depend on these function signatures.
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../../../app/providers.dart';
+import '../../../data/remote/supabase_service.dart';
+
+/// Account backend used by the auth screens (Supabase Auth + MFA).
+///
+/// Flows:
+/// * Sign up: [signUp] → [startAuthenticator] + [verifyAuthenticator]
+///   (scan the QR in Google Authenticator) → [saveProfile].
+/// * Log in: [login] (through the `auth-guard` lockout) →
+///   [startAuthenticator] + [verifyAuthenticator] (enter the 6-digit code).
+///
+/// Every error is turned into an [AuthException] with a message that is
+/// safe to show on screen.
 class AuthException implements Exception {
   AuthException(this.message);
   final String message;
@@ -15,47 +28,134 @@ class AuthUser {
   final String email;
 }
 
-Future<void> _delay(int ms) => Future.delayed(Duration(milliseconds: ms));
+/// What the Verify screen needs to set up Google Authenticator.
+class TotpSetup {
+  const TotpSetup({required this.factorId, required this.qrSvg, required this.secret, required this.uri});
 
+  final String factorId;
+
+  /// QR code as an SVG string (scan it from another device).
+  final String qrSvg;
+
+  /// Setup key for typing into Google Authenticator by hand.
+  final String secret;
+
+  /// `otpauth://` link that opens Google Authenticator on this phone.
+  final String uri;
+}
+
+sb.SupabaseClient get _db {
+  if (!SupabaseService.isReady) {
+    throw AuthException('Accounts need the app to be connected to the server (.env missing).');
+  }
+  return SupabaseService.client;
+}
+
+/// Runs [action] and converts Supabase/network errors to [AuthException].
+Future<T> _guard<T>(Future<T> Function() action) async {
+  try {
+    return await action();
+  } on AuthException {
+    rethrow;
+  } on sb.FunctionException catch (e) {
+    final details = e.details;
+    final msg = details is Map ? details['error'] : null;
+    throw AuthException(msg is String ? msg : 'Something went wrong. Please try again.');
+  } on sb.AuthException catch (e) {
+    throw AuthException(e.message);
+  } on SocketException {
+    throw AuthException('No internet connection. Please try again.');
+  }
+}
+
+/// Email + password login. Goes through the `auth-guard` Edge Function so
+/// 5 wrong passwords lock the account for 15 minutes. The Authenticator code
+/// is asked next, on the Verify screen.
 Future<AuthUser> login({
   required String email,
   required String password,
   required bool remember,
-}) async {
-  await _delay(600);
-  // TODO: real email/password login
-  return AuthUser(email);
-}
+}) =>
+    _guard(() async {
+      final res = await _db.functions.invoke('auth-guard', body: {'email': email, 'password': password});
+      final session = (res.data as Map)['session'] as Map;
+      await _db.auth.setSession(session['refresh_token'] as String);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(PrefKeys.rememberMe, remember);
+      return AuthUser(email);
+    });
 
-Future<AuthUser> signUp({required String email, required String password}) async {
-  await _delay(600);
-  // TODO: create account and send the 6-digit OTP to `email`
-  return AuthUser(email);
-}
+/// Creates the account. Needs "Confirm email" turned OFF in Supabase, since
+/// accounts are secured with Google Authenticator instead of an emailed code.
+Future<AuthUser> signUp({required String email, required String password}) => _guard(() async {
+      final res = await _db.auth.signUp(email: email, password: password);
+      if (res.session == null) {
+        throw AuthException('This email may already have an account. Try logging in instead.');
+      }
+      return AuthUser(email);
+    });
 
 Future<AuthUser> signInWithGoogle() async {
-  await _delay(700);
-  // TODO: real Google sign-in; return the chosen account's email
-  return const AuthUser('google.user@example.com');
+  // TODO(auth): wire Google sign-in once the Google Cloud web client ID is set.
+  throw AuthException('Google sign-in is not available yet. Use your email and password.');
 }
 
-Future<bool> resendOtp(String email) async {
-  await _delay(600);
-  // TODO: trigger a new OTP email
-  return true;
-}
+/// Returns setup details if this account still needs Google Authenticator,
+/// or `null` if it already has it (then only the 6-digit code is needed).
+Future<TotpSetup?> startAuthenticator(String email) => _guard(() async {
+      final factors = await _db.auth.mfa.listFactors();
+      if (factors.totp.isNotEmpty) return null;
+      // A setup that was started but never finished blocks a new one.
+      for (final f in factors.all.where((f) => f.status == sb.FactorStatus.unverified)) {
+        await _db.auth.mfa.unenroll(f.id);
+      }
+      final res = await _db.auth.mfa.enroll(issuer: 'TaraIlo', friendlyName: email);
+      final totp = res.totp!;
+      final svgStart = totp.qrCode.indexOf('<svg');
+      return TotpSetup(
+        factorId: res.id,
+        qrSvg: svgStart >= 0 ? totp.qrCode.substring(svgStart) : totp.qrCode,
+        secret: totp.secret,
+        uri: totp.uri,
+      );
+    });
 
-Future<bool> verifyOtp(String email, String code) async {
-  await _delay(600);
-  // TODO: validate against the backend. Stub accepts only 123456.
-  if (code != '123456') {
-    throw AuthException('That code is incorrect. Check it and try again.');
-  }
-  return true;
-}
+/// Checks a 6-digit Google Authenticator code. Pass the [factorId] from
+/// [startAuthenticator] during setup; leave it null at login.
+Future<void> verifyAuthenticator(String code, {String? factorId}) => _guard(() async {
+      final id = factorId ?? (await _db.auth.mfa.listFactors()).totp.first.id;
+      try {
+        await _db.auth.mfa.challengeAndVerify(factorId: id, code: code);
+      } on sb.AuthException {
+        throw AuthException('That code is incorrect or expired. Enter the newest code from Google Authenticator.');
+      }
+    });
 
-Future<bool> saveProfile(Map<String, String> profile) async {
-  await _delay(600);
-  // TODO: persist name, age, gender, nationality, contact number
-  return true;
-}
+/// Saves the sign-up / Edit Profile form to `profiles`, uploading the
+/// custom photo (if any) to the `avatars` bucket first.
+Future<bool> saveProfile(Map<String, String> profile) => _guard(() async {
+      final uid = _db.auth.currentUser?.id;
+      if (uid == null) throw AuthException('Your session ended. Please log in again.');
+
+      String? avatarUrl;
+      final path = profile['avatarPath'];
+      if (path != null && path.isNotEmpty) {
+        final objectPath = '$uid/avatar.jpg';
+        await _db.storage
+            .from('avatars')
+            .upload(objectPath, File(path), fileOptions: const sb.FileOptions(upsert: true));
+        avatarUrl = _db.storage.from('avatars').getPublicUrl(objectPath);
+      }
+
+      await _db.from('profiles').update({
+        'first_name': profile['firstName']?.trim(),
+        'last_name': profile['lastName']?.trim(),
+        'age': int.tryParse(profile['age'] ?? ''),
+        'gender': profile['gender'],
+        'nationality': profile['nationality']?.trim(),
+        'contact_number': profile['phone']?.trim(),
+        'avatar': profile['avatar'],
+        'avatar_url': ?avatarUrl, // only when a new photo was uploaded
+      }).eq('id', uid);
+      return true;
+    });

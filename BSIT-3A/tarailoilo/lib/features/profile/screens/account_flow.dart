@@ -28,9 +28,6 @@ class AccountFlow extends StatefulWidget {
     required this.onDeleteAccount,
     required this.onLoginRequired,
     required this.onOpenJourney,
-    this.isAdmin = false,
-    this.onOpenAdmin,
-    this.onDebugAdminChanged,
   });
 
   /// Guest accounts get limited permissions (see kGuestBlockedRoutes).
@@ -55,10 +52,6 @@ class AccountFlow extends StatefulWidget {
   /// My Journey tile on the Account page.
   final VoidCallback onOpenJourney;
 
-  /// Admin Panel link + debug "act as admin" switch (see [AccountScreen]).
-  final bool isAdmin;
-  final VoidCallback? onOpenAdmin;
-  final ValueChanged<bool>? onDebugAdminChanged;
 
   @override
   State<AccountFlow> createState() => AccountFlowState();
@@ -126,9 +119,6 @@ class AccountFlowState extends State<AccountFlow> {
           onDeleteAccount: widget.onDeleteAccount,
           onLoginRequired: widget.onLoginRequired,
           onOpenJourney: widget.onOpenJourney,
-          isAdmin: widget.isAdmin,
-          onOpenAdmin: widget.onOpenAdmin,
-          onDebugAdminChanged: widget.onDebugAdminChanged,
         );
       case AccountRoute.editProfile:
         // The existing Information screen, without Terms and with Save instead of Continue.
