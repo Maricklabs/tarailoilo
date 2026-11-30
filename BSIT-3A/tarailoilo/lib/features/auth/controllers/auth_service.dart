@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
@@ -103,18 +105,33 @@ bool _googleReady = false;
 /// app an ID token, and Supabase turns it into a session. Like email logins,
 /// the Google Authenticator code is asked next on the Verify screen.
 Future<AuthUser> signInWithGoogle() => _guard(() async {
+      // TaraIlo is an Android app; the web build can't open Google's account picker.
+      if (kIsWeb) {
+        throw AuthException('Google sign-in works in the Android app, not in the browser preview.');
+      }
       final google = GoogleSignIn.instance;
       if (!_googleReady) {
-        await google.initialize(serverClientId: Env.googleWebClientId);
+        try {
+          await google.initialize(serverClientId: Env.googleWebClientId);
+        } on StateError {
+          // Already initialized: the plugin keeps its setup across a hot
+          // restart (or an earlier attempt), so this is safe to ignore.
+        }
         _googleReady = true;
+      }
+      if (!google.supportsAuthenticate()) {
+        throw AuthException('Google sign-in works in the Android app, not in the browser preview.');
       }
       final GoogleSignInAccount account;
       try {
         account = await google.authenticate();
       } on GoogleSignInException catch (e) {
+        // Android also reports setup problems (wrong SHA-1, package name or
+        // client ID) as "canceled", so show Google's own reason too.
+        final reason = e.description == null ? '' : ' (${e.description})';
         throw AuthException(e.code == GoogleSignInExceptionCode.canceled
-            ? 'Google sign-in was canceled.'
-            : 'Google sign-in failed. Please try again.');
+            ? 'Google sign-in was canceled$reason.'
+            : 'Google sign-in failed$reason. Please try again.');
       }
       final idToken = account.authentication.idToken;
       if (idToken == null) throw AuthException('Google sign-in failed. Please try again.');
