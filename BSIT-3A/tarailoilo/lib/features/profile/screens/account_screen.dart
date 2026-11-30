@@ -195,7 +195,7 @@ class _ProfileCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          ProfileAvatar(name: user.avatar),
+          ProfileAvatar(name: user.avatar, photoUrl: user.photoUrl),
           const SizedBox(width: 16),
           Expanded(
             child: Column(

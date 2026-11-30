@@ -42,6 +42,7 @@ const Set<AccountRoute> kGuestBlockedRoutes = {
 const Set<AppDestination> kGuestBlockedDestinations = {
   AppDestination.lens,
   AppDestination.journey,
+  AppDestination.chat,
 };
 
 bool canOpenRoute(AccountType type, AccountRoute route) =>
@@ -61,30 +62,49 @@ String loginRequiredBody(String feature) =>
 const Map<AppDestination, String> kDestinationNames = {
   AppDestination.lens: 'TARA Lens',
   AppDestination.journey: 'My Journey',
+  AppDestination.chat: 'Ask TATA',
 };
 const String kGuestAccountLabel = 'Guest account';
 const String kChangeAvatarSave = 'Save Avatar';
 
 /* ---------------------------------------------------------------------- User */
 
-/// Placeholder profile. Replace with the signed-in user from the backend.
+/// The person shown on the Account page.
 class AccountUser {
   const AccountUser({
     required this.firstName,
     required this.fullName,
     required this.avatar,
     required this.memberSince,
+    this.photoUrl,
   });
   final String firstName;
   final String fullName;
-  final String avatar; // name from kAvatars (assets/avatars/<name>.png)
+  final String avatar; // name from kAvatars (assets/avatars/<name>.png), or 'custom'
   final int memberSince;
+
+  /// Uploaded profile photo, used when [avatar] is 'custom'.
+  final String? photoUrl;
+
+  /// Builds the user from a Supabase `profiles` row.
+  factory AccountUser.fromProfile(Map<String, dynamic> p) {
+    final first = (p['first_name'] as String?)?.trim() ?? '';
+    final last = (p['last_name'] as String?)?.trim() ?? '';
+    return AccountUser(
+      firstName: first.isEmpty ? 'Traveler' : first,
+      fullName: '$first $last'.trim().isEmpty ? 'Traveler' : '$first $last'.trim(),
+      avatar: (p['avatar'] as String?) ?? '',
+      memberSince: DateTime.tryParse(p['created_at'] as String? ?? '')?.year ?? DateTime.now().year,
+      photoUrl: p['avatar_url'] as String?,
+    );
+  }
 
   AccountUser copyWith({String? avatar}) => AccountUser(
         firstName: firstName,
         fullName: fullName,
         avatar: avatar ?? this.avatar,
         memberSince: memberSince,
+        photoUrl: photoUrl,
       );
 }
 

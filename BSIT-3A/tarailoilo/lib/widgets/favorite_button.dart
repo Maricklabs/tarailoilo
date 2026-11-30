@@ -31,6 +31,19 @@ Future<void> askGuestToLogIn(BuildContext context, WidgetRef ref, {String featur
   }
 }
 
+/// Runs [action] for logged-in users. Guests get the "Log in to unlock"
+/// prompt instead (guests may only view, never create or change data).
+/// Works from any widget: it reads the session from the nearest ProviderScope.
+Future<void> requireAccount(BuildContext context, String feature, VoidCallback action) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  if (!container.read(sessionProvider).isGuest) return action();
+  final login = await showLoginRequiredDialog(context, feature: feature);
+  if (login && context.mounted) {
+    termsAcceptance.setAccepted(false);
+    container.read(sessionProvider.notifier).signOut();
+  }
+}
+
 /* ------------------------------------------------------------------ Button */
 
 /// "Add to Favorites" button shown directly under a landmark photo.

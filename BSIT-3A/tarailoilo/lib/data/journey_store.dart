@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'iloilo_places.dart';
+import 'remote/supabase_service.dart';
 
 class JourneyPlace {
   const JourneyPlace({
@@ -131,15 +132,19 @@ class Journey {
   }
 }
 
+/// My Journey trips. Saved on the phone per account, and also in the
+/// Supabase `journeys` table so they follow the account to any phone.
 class JourneyStore extends ChangeNotifier {
   JourneyStore._();
   static final JourneyStore instance = JourneyStore._();
 
-  static const _key = 'journeys_v1';
   static const _maxJourneys = 30;
 
+  static String get _uid => SupabaseService.currentUser?.id ?? 'device';
+  String get _key => 'journeys_v1:$_uid';
+
   final List<Journey> _items = []; // oldest first
-  bool _loaded = false;
+  String? _loadedFor; // account whose journeys are in _items
 
   /// Newest first, without empty journeys.
   List<Journey> get journeys => [
@@ -155,8 +160,10 @@ class JourneyStore extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    if (_loaded) return;
-    _loaded = true;
+    // Reload when another account signs in, so accounts never see each other's trips.
+    if (_loadedFor == _uid) return;
+    _loadedFor = _uid;
+    _items.clear();
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(_key);
@@ -171,6 +178,27 @@ class JourneyStore extends ChangeNotifier {
       // unreadable saved data: start fresh
     }
     notifyListeners();
+    await _pullFromAccount();
+  }
+
+  /// Adds trips this account saved on other phones (Supabase `journeys`).
+  Future<void> _pullFromAccount() async {
+    if (SupabaseService.currentUser == null) return;
+    try {
+      final rows = await SupabaseService.client.from('journeys').select('data');
+      final have = {for (final j in _items) j.id};
+      final fromAccount = [
+        for (final r in rows) Journey.fromJson(r['data'] as Map<String, dynamic>),
+      ].where((j) => !have.contains(j.id)).toList();
+      if (fromAccount.isEmpty) return;
+      _items
+        ..addAll(fromAccount)
+        ..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+      notifyListeners();
+      await _persist();
+    } catch (_) {
+      // Offline: the phone's copy is still shown.
+    }
   }
 
   void upsert(Journey j, {bool persist = false}) {
@@ -182,13 +210,32 @@ class JourneyStore extends ChangeNotifier {
       _items[i] = j;
     }
     notifyListeners();
-    if (persist) _persist();
+    if (persist) {
+      _persist();
+      _pushToAccount(j);
+    }
   }
 
   Future<void> remove(String id) async {
     _items.removeWhere((j) => j.id == id);
     notifyListeners();
     await _persist();
+    if (SupabaseService.currentUser == null) return;
+    try {
+      await SupabaseService.client.from('journeys').delete().eq('id', id);
+    } catch (_) {}
+  }
+
+  /// Saves one trip to the account.
+  // shortcut: a save that fails offline is retried only when the trip is saved
+  // again; add an outbox table if trips must sync after a long offline period.
+  Future<void> _pushToAccount(Journey j) async {
+    if (SupabaseService.currentUser == null || !j.isMeaningful) return;
+    try {
+      await SupabaseService.client
+          .from('journeys')
+          .upsert({'id': j.id, 'data': j.toJson()}, onConflict: 'user_id,id');
+    } catch (_) {}
   }
 
   Future<void> _persist() async {

@@ -8,6 +8,7 @@ import '../data/dining_models.dart';
 import '../data/dining_repository.dart';
 import '../data/dining_repository_factory.dart';
 import '../widgets/dining_widgets.dart';
+import '../../../widgets/favorite_button.dart' show requireAccount;
 
 enum _DiningFilter { all, localFood, restaurants }
 
@@ -136,7 +137,7 @@ class _DiningScreenState extends State<DiningScreen> {
             onChanged: _onQueryChanged,
             onSubmitted: _onSubmitted,
             onClear: _clear,
-            onScan: () => context.push(AppRoutes.scan(mode: 'dish')),
+            onScan: () => requireAccount(context, 'TARA Lens', () => context.push(AppRoutes.scan(mode: 'dish'))),
           ),
           _FilterChips(
             selected: _filter,

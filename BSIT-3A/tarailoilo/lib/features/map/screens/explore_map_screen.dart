@@ -13,6 +13,9 @@ import '../../../data/offline_map_service.dart';
 import '../../../data/places_repository.dart';
 import '../widgets/explore_map_widgets.dart';
 import '../../../data/remote/supabase_service.dart';
+import '../../../widgets/favorite_button.dart' show requireAccount;
+import '../../../app/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ExploreMapScreen extends StatefulWidget {
   const ExploreMapScreen({
@@ -73,7 +76,12 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
       _applyDeepLink();
     });
 
-    WidgetsBinding.instance.addPostFrameCallback((_) => _startTracking());
+    // Recording saves a journey, so it starts automatically only for logged-in users.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final isGuest = ProviderScope.containerOf(context, listen: false).read(sessionProvider).isGuest;
+      if (!isGuest) _startTracking();
+    });
   }
 
   @override
@@ -253,7 +261,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
       body: Column(
         children: [
           MapHeader(
-            onScan: () => context.push(AppRoutes.scan(mode: 'landmark')),
+            onScan: () => requireAccount(context, 'TARA Lens', () => context.push(AppRoutes.scan(mode: 'landmark'))),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -494,7 +502,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
                   if (c != null) _mapController.move(c, 16);
                 },
                 onToggleRecording: () =>
-                    _tracker.tracking ? _tracker.stop() : _startTracking(),
+                    _tracker.tracking ? _tracker.stop() : requireAccount(context, 'Route recording', _startTracking),
               ),
             ],
           ),

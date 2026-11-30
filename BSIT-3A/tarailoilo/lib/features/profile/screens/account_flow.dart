@@ -6,6 +6,7 @@ import '../../../widgets/anim.dart';
 import 'account_pages.dart';
 import 'account_screen.dart';
 import '../../auth/screens/auth_screens.dart' show InfoScreen;
+import '../../auth/controllers/auth_service.dart' as auth;
 import 'help_screens.dart';
 
 /// Everything inside the Account section, with its own small back stack so every
@@ -60,9 +61,26 @@ class AccountFlow extends StatefulWidget {
 class AccountFlowState extends State<AccountFlow> {
   List<AccountRoute> _stack = [AccountRoute.account];
 
-  // Placeholder profile; the backend will provide the real one. Guests have no name of their own.
-  late AccountUser _user =
-      widget.accountType == AccountType.guest ? kPlaceholderGuest : kPlaceholderUser;
+  // Guests have no profile of their own. Signed-in users start blank and are
+  // filled in from Supabase `profiles` by [_loadProfile].
+  late AccountUser _user = widget.accountType == AccountType.guest
+      ? kPlaceholderGuest
+      : const AccountUser(firstName: '', fullName: '', avatar: '', memberSince: 0);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.accountType == AccountType.registered) _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final p = await auth.loadProfile();
+      if (p != null && mounted) setState(() => _user = AccountUser.fromProfile(p));
+    } catch (_) {
+      // Offline or server error: keep what is shown; the page still works.
+    }
+  }
 
   /// Goes back one page inside the Account section.
   /// Returns false when already on the Account page (the caller then leaves the section).
@@ -125,7 +143,14 @@ class AccountFlowState extends State<AccountFlow> {
         // Bottom padding keeps its last field clear of the floating bottom nav.
         return Padding(
           padding: EdgeInsets.only(bottom: 80 + MediaQuery.paddingOf(context).bottom),
-          child: InfoScreen(editMode: true, onBack: _back, onComplete: _back),
+          child: InfoScreen(
+            editMode: true,
+            onBack: _back,
+            onComplete: () {
+              _loadProfile(); // show the new name/avatar on the Account page
+              _back();
+            },
+          ),
         );
       case AccountRoute.notifications:
         return NotificationSettingsScreen(onBack: _back);

@@ -131,6 +131,21 @@ Future<void> verifyAuthenticator(String code, {String? factorId}) => _guard(() a
       }
     });
 
+/// The signed-in user's `profiles` row (null if not signed in).
+Future<Map<String, dynamic>?> loadProfile() => _guard(() async {
+      final uid = _db.auth.currentUser?.id;
+      if (uid == null) return null;
+      return await _db.from('profiles').select().eq('id', uid).maybeSingle();
+    });
+
+/// Permanently deletes the signed-in account and its saved data
+/// (`delete-account` Edge Function), then signs out on this phone.
+Future<void> deleteAccount() => _guard(() async {
+      await _db.functions.invoke('delete-account');
+      // The user no longer exists on the server, so only clear this phone.
+      await _db.auth.signOut(scope: sb.SignOutScope.local);
+    });
+
 /// Saves the sign-up / Edit Profile form to `profiles`, uploading the
 /// custom photo (if any) to the `avatars` bucket first.
 Future<bool> saveProfile(Map<String, String> profile) => _guard(() async {

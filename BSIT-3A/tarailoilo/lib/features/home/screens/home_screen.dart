@@ -9,6 +9,7 @@ import '../../../widgets/pages.dart' show Home;
 import '../../auth/controllers/terms_acceptance.dart';
 import '../../profile/widgets/account_widgets.dart'
     show showLoginRequiredDialog;
+import '../../../widgets/favorite_button.dart' show requireAccount;
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -38,7 +39,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final isGuest = ref.watch(sessionProvider.select((s) => s.isGuest));
-    void openChat() => context.push(AppRoutes.chat);
+    void openChat() => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat));
     return Scaffold(
       backgroundColor: Colors.white,
       body: Stack(

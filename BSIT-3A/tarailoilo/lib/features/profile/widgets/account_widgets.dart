@@ -195,12 +195,17 @@ class SectionTitle extends StatelessWidget {
 }
 
 class ProfileAvatar extends StatelessWidget {
-  const ProfileAvatar({super.key, required this.name, this.size = 84});
+  const ProfileAvatar({super.key, required this.name, this.size = 84, this.photoUrl});
   final String name;
   final double size;
 
+  /// Uploaded photo; shown instead of the preset when [name] is 'custom'.
+  final String? photoUrl;
+
   @override
   Widget build(BuildContext context) {
+    Widget fallback(BuildContext _, Object _, StackTrace? _) =>
+        Center(child: Icn(Ic.user, size: size * 0.5, color: AppColors.pur));
     return Container(
       width: size,
       height: size,
@@ -210,11 +215,9 @@ class ProfileAvatar extends StatelessWidget {
         border: Border.all(color: AppColors.lite, width: 2),
       ),
       child: ClipOval(
-        child: Image.asset(
-          'assets/avatars/$name.png',
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Center(child: Icn(Ic.user, size: size * 0.5, color: AppColors.pur)),
-        ),
+        child: name == 'custom' && photoUrl != null
+            ? Image.network(photoUrl!, fit: BoxFit.cover, errorBuilder: fallback)
+            : Image.asset('assets/avatars/$name.png', fit: BoxFit.cover, errorBuilder: fallback),
       ),
     );
   }

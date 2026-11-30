@@ -305,5 +305,13 @@ String? _redirect(AppSession session, GoRouterState state) {
 
   // 3. Once inside, never show splash or login again.
   if (atSplash || atLogin) return AppRoutes.home;
+
+  // 4. Safety net: guests can only view. The buttons already show a
+  //    "Log in to unlock" prompt; this catches any other way in.
+  if (session.isGuest && _guestBlocked.any(path.startsWith)) return AppRoutes.home;
   return null;
 }
+
+/// Pages that create or change data (or use AI quota), so guests can't open them.
+/// (My Journey's route pages live under [AppRoutes.placesPassed] too.)
+const _guestBlocked = ['/scan', AppRoutes.chat, AppRoutes.placesPassed];

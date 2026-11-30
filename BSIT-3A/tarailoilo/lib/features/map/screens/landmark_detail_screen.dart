@@ -167,7 +167,7 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
             ],
           ),
           // Same swipe-away / X TATA button as the other pages.
-          FloatingTata(enabled: true, onTap: () => context.push(AppRoutes.chat)),
+          FloatingTata(enabled: true, onTap: () => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat))),
         ],
       ),
     );

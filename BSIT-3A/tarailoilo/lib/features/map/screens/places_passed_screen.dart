@@ -121,7 +121,7 @@ class _PlacesPassedScreenState extends State<PlacesPassedScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Delete this route?'),
-        content: const Text('It will be removed from this phone.'),
+        content: const Text('It will be removed from your account.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

@@ -802,6 +802,34 @@ class _InfoScreenState extends State<InfoScreen> {
   Map<String, String> _errors = {};
   String _formError = '';
 
+  /// Edit Profile first loads the saved profile so the fields are filled in.
+  late bool _loading = widget.editMode;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editMode) _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    try {
+      final p = await auth.loadProfile();
+      if (p != null) {
+        _f
+          ..['firstName'] = (p['first_name'] as String?) ?? ''
+          ..['lastName'] = (p['last_name'] as String?) ?? ''
+          ..['age'] = p['age']?.toString() ?? ''
+          ..['gender'] = (p['gender'] as String?) ?? ''
+          ..['nationality'] = (p['nationality'] as String?) ?? ''
+          ..['phone'] = (p['contact_number'] as String?) ?? '';
+        _avatar = (p['avatar'] as String?) ?? '';
+      }
+    } catch (err) {
+      _formError = _msg(err);
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
   Future<void> _submit() async {
     final e = <String, String>{};
     if (_f['firstName']!.trim().isEmpty) e['firstName'] = 'Enter your first name.';
@@ -831,6 +859,12 @@ class _InfoScreenState extends State<InfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(child: CircularProgressIndicator(color: AppColors.pink)),
+      );
+    }
     return AuthScreen(
       onBack: widget.onBack,
       autoReveal: true,
@@ -844,6 +878,7 @@ class _InfoScreenState extends State<InfoScreen> {
             label: 'First Name:',
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.givenName],
+            initialValue: _f['firstName'],
             onChanged: (v) => _f['firstName'] = v,
             error: _errors['firstName'],
           ),
@@ -854,6 +889,7 @@ class _InfoScreenState extends State<InfoScreen> {
             label: 'Last Name:',
             textInputAction: TextInputAction.next,
             autofillHints: const [AutofillHints.familyName],
+            initialValue: _f['lastName'],
             onChanged: (v) => _f['lastName'] = v,
             error: _errors['lastName'],
           ),
@@ -865,6 +901,7 @@ class _InfoScreenState extends State<InfoScreen> {
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.next,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            initialValue: _f['age'],
             onChanged: (v) => _f['age'] = v,
             error: _errors['age'],
           ),
@@ -884,6 +921,7 @@ class _InfoScreenState extends State<InfoScreen> {
           child: FloatingInput(
             label: 'Nationality:',
             textInputAction: TextInputAction.next,
+            initialValue: _f['nationality'],
             onChanged: (v) => _f['nationality'] = v,
             error: _errors['nationality'],
           ),
@@ -895,6 +933,7 @@ class _InfoScreenState extends State<InfoScreen> {
             keyboardType: TextInputType.phone,
             textInputAction: TextInputAction.done,
             autofillHints: const [AutofillHints.telephoneNumber],
+            initialValue: _f['phone'],
             onChanged: (v) => _f['phone'] = v,
             error: _errors['phone'],
           ),

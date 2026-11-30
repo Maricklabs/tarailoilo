@@ -351,10 +351,14 @@ class FloatingInput extends StatefulWidget {
     this.autofillHints,
     this.inputFormatters,
     this.onSubmitted,
+    this.initialValue,
   });
 
   final String label;
   final ValueChanged<String> onChanged;
+
+  /// Text already in the field when it first appears (e.g. Edit Profile).
+  final String? initialValue;
   final String? error;
   final FieldIcon? icon;
   final bool obscure;
@@ -369,7 +373,7 @@ class FloatingInput extends StatefulWidget {
 }
 
 class _FloatingInputState extends State<FloatingInput> {
-  final _controller = TextEditingController();
+  late final _controller = TextEditingController(text: widget.initialValue);
   final _focus = FocusNode();
 
   @override

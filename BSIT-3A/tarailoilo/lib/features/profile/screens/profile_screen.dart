@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/providers.dart';
 import '../../../app/routes.dart';
 import '../../../data/account_content.dart';
+import '../../auth/controllers/auth_service.dart' as auth;
 import '../../auth/controllers/terms_acceptance.dart';
 import 'account_flow.dart';
 
@@ -16,8 +17,7 @@ import 'account_flow.dart';
 /// back stack inside [AccountFlow]; My Journey is a normal router page
 /// (`/home/profile/journey`) so its Back button returns here.
 ///
-/// Frontend only: the profile shown is still a placeholder (see
-/// `data/account_content.dart`); the real user comes from the backend later.
+/// The profile is loaded from Supabase `profiles` inside [AccountFlow].
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -60,7 +60,16 @@ class ProfileScreen extends ConsumerWidget {
       onOpenItem: (it) => context.push(AppRoutes.forItem(it)),
       onNavigate: (d) => _go(context, type, d),
       onLogOut: leave,
-      onDeleteAccount: leave, // TODO(backend): delete the account first
+      onDeleteAccount: () async {
+        try {
+          await auth.deleteAccount(); // server deletes the user and their data
+          leave();
+        } catch (err) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$err')));
+          }
+        }
+      },
       onLoginRequired: leave,
       onOpenJourney: () => context.push(AppRoutes.placesPassed),
     );

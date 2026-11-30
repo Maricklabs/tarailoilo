@@ -4,6 +4,7 @@ import '../app/routes.dart';
 import '../data/content.dart';
 import 'components.dart' show FloatingTata;
 import 'pages.dart' show Detail;
+import 'favorite_button.dart' show requireAccount;
 
 class ItemDetailPage extends StatelessWidget {
   const ItemDetailPage({super.key, required this.id});
@@ -26,7 +27,7 @@ class ItemDetailPage extends StatelessWidget {
               onOpen: (it) => context.push(AppRoutes.forItem(it)),
             ),
           ),
-          FloatingTata(enabled: true, onTap: () => context.push(AppRoutes.chat)),
+          FloatingTata(enabled: true, onTap: () => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat))),
         ],
       ),
     );
