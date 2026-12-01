@@ -115,7 +115,6 @@ class AccountScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = kPageInfo[route]!;
-    final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(
@@ -129,7 +128,7 @@ class AccountScaffold extends StatelessWidget {
           Expanded(
             child: SingleChildScrollView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(20, 22, 20, 24 + 110 + bottom),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: kAccountMaxWidth),

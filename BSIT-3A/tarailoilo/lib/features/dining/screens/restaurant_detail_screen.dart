@@ -56,7 +56,7 @@ class _RestaurantDetailScreenState extends State<RestaurantDetailScreen> {
             DiningHeader(title: snap.data?.restaurant?.name ?? 'Restaurant'),
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.only(bottom: 96),
+                padding: const EdgeInsets.only(bottom: 24),
                 child: DiningAsync<_RestaurantBundle>(
                   future: _future,
                   onRetry: _retry,

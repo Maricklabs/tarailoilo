@@ -153,7 +153,7 @@ class _DiningScreenState extends State<DiningScreen> {
           Expanded(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: const EdgeInsets.only(bottom: 96),
+              padding: const EdgeInsets.only(bottom: 24),
               children: [_buildResults()],
             ),
           ),

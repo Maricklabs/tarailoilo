@@ -63,6 +63,16 @@ class AppEvent {
   final String id;
   final String title;
   final EventCategory category;
+
+  /// Local photo inside assets/contentImg/. Each yearly staple event has its
+  /// own file named after its key (id `staple-dinagyang-2027` ->
+  /// `events/dinagyang.jpg`), the same every year; other events use their
+  /// category photo.
+  String get photoPath {
+    final m = RegExp(r'^staple-(.+)-\d{4}$').firstMatch(id);
+    return m != null ? 'events/${m.group(1)}.jpg' : category.imagePath;
+  }
+
   final DateTime startsAt;
   final DateTime endsAt;
   final EventSource source;

@@ -169,7 +169,7 @@ class _PlacesPassedScreenState extends State<PlacesPassedScreen> {
     final activeId = PlacesTracker.instance.journey?.id;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         Wrap(
           spacing: 8,

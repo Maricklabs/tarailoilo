@@ -41,11 +41,11 @@ class ContentRepository extends ChangeNotifier {
 
   List<ContentItem> get discoveryItems => [...landmarks, ...foods];
 
-  /// Same behavior as the old searchContent(), but on database content.
+  /// Home search over landmarks and dishes (events have their own search in the Events tab).
   List<ContentItem> search(String q) {
     final s = q.trim().toLowerCase();
     if (s.isEmpty) return [];
-    return [...discoveryItems, ...kEvents]
+    return discoveryItems
         .where(
           (i) =>
               [i.name, i.short, ...i.tags].join(' ').toLowerCase().contains(s),

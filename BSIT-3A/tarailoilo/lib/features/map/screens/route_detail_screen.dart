@@ -211,7 +211,7 @@ class _RouteDetailScreenState extends State<RouteDetailScreen> {
           child: j.places.isEmpty
               ? const Center(child: Text('No places passed on this route.'))
               : ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                   children: [
                     const Text(
                       'Places on this route',

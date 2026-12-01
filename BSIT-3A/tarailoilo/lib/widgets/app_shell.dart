@@ -58,28 +58,37 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Stack(
+      body: Column(
         children: [
-          Positioned.fill(child: widget.navigationShell),
-          // Home has its own TATA that appears when its Ask TATA button
-          // scrolls away, so the shell skips the Home page itself.
-          if (widget.location != AppRoutes.home)
-            FloatingTata(
-              key: ValueKey(widget.location), // slides in again on each page
-              enabled: true,
-              onTap: () => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat)),
+          // Pages end where the nav starts, so the nav never covers content on
+          // any phone. The phone's own bottom bar is handled by the nav, so it
+          // is removed from the pages' padding.
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: Stack(
+                children: [
+                  Positioned.fill(child: widget.navigationShell),
+                  // Home has its own TATA that appears when its Ask TATA button
+                  // scrolls away, so the shell skips the Home page itself.
+                  if (widget.location != AppRoutes.home)
+                    FloatingTata(
+                      key: ValueKey(widget.location), // slides in again on each page
+                      enabled: true,
+                      onTap: () => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat)),
+                    ),
+                ],
+              ),
             ),
-          Positioned(
-            left: 0, right: 0, bottom: 0,
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              heightFactor: 1,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: BottomNav(
-                  active: _ids[widget.navigationShell.currentIndex],
-                  onSelect: _onSelect,
-                ),
+          ),
+          Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: BottomNav(
+                active: _ids[widget.navigationShell.currentIndex],
+                onSelect: _onSelect,
               ),
             ),
           ),

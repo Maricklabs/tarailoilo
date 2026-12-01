@@ -134,17 +134,13 @@ class AccountFlowState extends State<AccountFlow> {
         );
       case AccountRoute.editProfile:
         // The existing Information screen, without Terms and with Save instead of Continue.
-        // Bottom padding keeps its last field clear of the floating bottom nav.
-        return Padding(
-          padding: EdgeInsets.only(bottom: 80 + MediaQuery.paddingOf(context).bottom),
-          child: InfoScreen(
-            editMode: true,
-            onBack: _back,
-            onComplete: () {
-              _loadProfile(); // show the new name/avatar on the Account page
-              _back();
-            },
-          ),
+        return InfoScreen(
+          editMode: true,
+          onBack: _back,
+          onComplete: () {
+            _loadProfile(); // show the new name/avatar on the Account page
+            _back();
+          },
         );
       case AccountRoute.notifications:
         return NotificationSettingsScreen(onBack: _back);

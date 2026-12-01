@@ -1203,10 +1203,9 @@ class _FloatingTataState extends State<FloatingTata> {
   Widget build(BuildContext context) {
     final visible = _alwaysShow ? _ready : _away;
     final show = widget.enabled && visible && !_dismissed;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return Positioned(
       right: 10,
-      bottom: 98 + bottomInset,
+      bottom: 16, // the bottom nav sits below the page area, not on top of it
       child: IgnorePointer(
         ignoring: !show,
         child: AnimatedOpacity(

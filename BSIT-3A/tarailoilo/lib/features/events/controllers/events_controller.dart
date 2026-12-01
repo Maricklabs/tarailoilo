@@ -151,7 +151,7 @@ EventSections splitEvents(List<AppEvent> events, DateTime now) {
 ContentItem eventToItem(AppEvent e) => ContentItem(
       id: e.id,
       type: ContentType.event,
-      image: e.imageUrl ?? e.category.imagePath,
+      image: e.imageUrl ?? e.photoPath,
       name: e.title,
       short: e.description ?? '',
       date: formatDateRange(e.startsAt, e.endsAt),

@@ -21,6 +21,13 @@ void main() {
   group('StapleEvents', () {
     final events = StapleEvents.forUpcomingYears(DateTime(2026, 11, 24));
 
+    test('each staple event has its own photo, the same every year', () {
+      final dinagyang = events.where((e) => e.title == 'Dinagyang Festival');
+      expect(dinagyang.map((e) => e.photoPath).toSet(), {'events/dinagyang.jpg'});
+      final jaro = events.firstWhere((e) => e.title.startsWith('Jaro Fiesta'));
+      expect(jaro.photoPath, 'events/jaro-fiesta.jpg');
+    });
+
     test('covers last, this and next year, sorted', () {
       expect(events.where((e) => e.title == 'Dinagyang Festival').length, 3);
       for (var i = 1; i < events.length; i++) {

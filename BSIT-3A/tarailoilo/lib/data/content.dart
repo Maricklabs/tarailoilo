@@ -232,59 +232,6 @@ const List<ContentItem> kFoods = [
   ),
 ];
 
-const List<ContentItem> kEvents = [
-  ContentItem(
-    id: 'event-1',
-    type: ContentType.event,
-    image: 'events/event1.jpg',
-    name: '[INSERT EVENT NAME]',
-    short: '[INSERT EVENT DESCRIPTION]',
-    tags: [],
-    date: '[INSERT EVENT DATE]',
-    location: '[INSERT EVENT LOCATION]',
-  ),
-  ContentItem(
-    id: 'event-2',
-    type: ContentType.event,
-    image: 'events/event2.jpg',
-    name: '[INSERT EVENT NAME]',
-    short: '[INSERT EVENT DESCRIPTION]',
-    tags: [],
-    date: '[INSERT EVENT DATE]',
-    location: '[INSERT EVENT LOCATION]',
-  ),
-  ContentItem(
-    id: 'event-3',
-    type: ContentType.event,
-    image: 'events/event3.jpg',
-    name: '[INSERT EVENT NAME]',
-    short: '[INSERT EVENT DESCRIPTION]',
-    tags: [],
-    date: '[INSERT EVENT DATE]',
-    location: '[INSERT EVENT LOCATION]',
-  ),
-  ContentItem(
-    id: 'event-4',
-    type: ContentType.event,
-    image: 'events/event4.jpg',
-    name: '[INSERT EVENT NAME]',
-    short: '[INSERT EVENT DESCRIPTION]',
-    tags: [],
-    date: '[INSERT EVENT DATE]',
-    location: '[INSERT EVENT LOCATION]',
-  ),
-  ContentItem(
-    id: 'event-5',
-    type: ContentType.event,
-    image: 'events/event5.jpg',
-    name: '[INSERT EVENT NAME]',
-    short: '[INSERT EVENT DESCRIPTION]',
-    tags: [],
-    date: '[INSERT EVENT DATE]',
-    location: '[INSERT EVENT LOCATION]',
-  ),
-];
-
 final List<ContentItem> kDiscoveryItems = [...kLandmarks, ...kFoods];
 
 class HeroSlide {
@@ -317,12 +264,4 @@ List<ContentItem> getRelated(ContentItem item, [int limit = 3]) {
     return c != 0 ? c : a.key.compareTo(b.key);
   });
   return indexed.map((e) => e.value).take(limit).toList();
-}
-
-List<ContentItem> searchContent(String q) {
-  final s = q.trim().toLowerCase();
-  if (s.isEmpty) return [];
-  return [...kDiscoveryItems, ...kEvents]
-      .where((i) => [i.name, i.short, ...i.tags].join(' ').toLowerCase().contains(s))
-      .toList();
 }

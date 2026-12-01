@@ -220,7 +220,7 @@ class _HomeState extends State<Home> {
                   ],
                 ),
               ),
-              SizedBox(height: 110 + mq.padding.bottom),
+              const SizedBox(height: 24),
             ],
           ),
         );
@@ -256,7 +256,6 @@ class _DetailState extends State<Detail> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final bottom = MediaQuery.paddingOf(context).bottom;
     final related = getRelated(item, item.type == ContentType.food ? 4 : 3);
     final first = item.history.isNotEmpty ? item.history.first : '';
     final rest = item.history.length > 1
@@ -268,7 +267,7 @@ class _DetailState extends State<Detail> {
         Expanded(
           child: SingleChildScrollView(
             controller: _sc,
-            padding: EdgeInsets.fromLTRB(16, 18, 16, 30 + 110 + bottom),
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 30),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

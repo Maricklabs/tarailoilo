@@ -47,18 +47,22 @@ class MarkEventButton extends ConsumerWidget {
 /// An event's picture, trying in order:
 /// 1. the Facebook post photo ([imageUrl]); downloaded once, then kept on
 ///    the phone by cached_network_image, so it also shows offline;
-/// 2. the category photo ([EventCategory.imagePath]);
+/// 2. the local photo [photo] (the event's own, see [AppEvent.photoPath]);
 /// 3. a colored tile with the category icon.
 class EventImagePlaceholder extends StatelessWidget {
   const EventImagePlaceholder({
     super.key,
     required this.category,
+    required this.photo,
     this.imageUrl,
     this.size = 110,
     this.iconSize = 44,
   });
 
   final EventCategory category;
+
+  /// Path inside assets/contentImg/, e.g. `events/dinagyang.jpg`.
+  final String photo;
   final String? imageUrl;
   final double size;
   final double iconSize;
@@ -90,7 +94,7 @@ class EventImagePlaceholder extends StatelessWidget {
           ),
         );
     final categoryPhoto = Image.asset(
-      'assets/contentImg/${category.imagePath}',
+      'assets/contentImg/$photo',
       width: size,
       height: size,
       fit: BoxFit.cover,
@@ -164,7 +168,7 @@ class EventCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              EventImagePlaceholder(category: event.category, imageUrl: event.imageUrl),
+              EventImagePlaceholder(category: event.category, photo: event.photoPath, imageUrl: event.imageUrl),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

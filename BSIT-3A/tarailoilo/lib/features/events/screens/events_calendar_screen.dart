@@ -113,7 +113,7 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), // room for the FAB
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
         _SearchField(
           controller: _searchController,

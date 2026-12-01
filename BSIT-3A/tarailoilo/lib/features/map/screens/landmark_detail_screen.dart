@@ -79,7 +79,6 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
   }
 
   Widget _page(BuildContext context, Place place, ContentItem item) {
-    final bottom = MediaQuery.paddingOf(context).bottom;
     // The description is shown when there is no history text yet.
     final paragraphs = item.history.isNotEmpty
         ? item.history
@@ -102,7 +101,7 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
               Expanded(
                 child: SingleChildScrollView(
                   controller: _scroll,
-                  padding: EdgeInsets.fromLTRB(16, 18, 16, 30 + 110 + bottom),
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 30),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [

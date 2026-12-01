@@ -96,7 +96,7 @@ class _EventDetailView extends StatelessWidget {
           EventsHeader(title: event.title, subtitle: timeText),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(20),
@@ -104,6 +104,7 @@ class _EventDetailView extends StatelessWidget {
                     aspectRatio: 1.15,
                     child: EventImagePlaceholder(
                       category: event.category,
+                      photo: event.photoPath,
                       imageUrl: event.imageUrl,
                       size: double.infinity,
                       iconSize: 96,
@@ -217,6 +218,7 @@ class _EventDetailView extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: EventImagePlaceholder(
                         category: e.category,
+                        photo: e.photoPath,
                         imageUrl: e.imageUrl,
                         size: 56,
                         iconSize: 26,
