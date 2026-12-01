@@ -221,7 +221,7 @@ class AboutUsScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
-          const SectionTitle('The Team'),
+          const SectionTitle('Team FLAME'),
           const SizedBox(height: 10),
           _AboutCard(
             children: [

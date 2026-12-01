@@ -335,12 +335,13 @@ class TeamMember {
   final String role;
 }
 
+/// Team FLAME: top to bottom the surnames spell F-L-A-M-E.
 const List<TeamMember> kTeam = [
-  TeamMember('Gracer Ann Escalada', 'Project Lead / UI/UX Designer'),
   TeamMember('Fritz Marick Fernandez', 'Backend Developer'),
-  TeamMember('John Israel Mercado', 'Backend Developer'),
-  TeamMember('Kenneth Mac Rene Anas', 'Frontend Developer'),
   TeamMember('Ivar Labos', 'Frontend Developer'),
+  TeamMember('Kenneth Mac Rene Anas', 'Frontend Developer'),
+  TeamMember('John Israel Mercado', 'Backend Developer'),
+  TeamMember('Gracer Ann Escalada', 'Project Lead / UI/UX Designer'),
 ];
 
 const String kAboutProject = 'Made by BSIT 3A students as the final project for '
