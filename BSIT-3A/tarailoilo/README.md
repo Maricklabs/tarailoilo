@@ -171,7 +171,7 @@ The phrasebook calls the Contentful Delivery API directly. The VS Code
 `flutter run --dart-define-from-file=config.json`. Keep the Phrase content type
 API ID as `phrase` (or provide `CONTENTFUL_PHRASE_CONTENT_TYPE`). The field IDs are
 `phraseId`, `category`, `localPhrase`, `englishMeaning`, `pronunciation`,
-`filipinoMeaning`, `audioRecording`, and `isEmergency`.
+`filipinoMeaning`, and `audioRecording`.
 
 Published phrase entries are cached on-device for offline use. Without
 Contentful configuration or a previous successful sync, the phrasebook shows

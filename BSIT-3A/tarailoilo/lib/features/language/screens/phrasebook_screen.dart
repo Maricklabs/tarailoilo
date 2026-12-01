@@ -135,11 +135,7 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
                                 false);
 
                         return matchesCategory && matchesSearch;
-                      }).toList()
-                        ..sort((a, b) {
-                          if (a.isEmergency == b.isEmergency) return 0;
-                          return a.isEmergency ? -1 : 1;
-                        });
+                      }).toList();
 
                   return RefreshIndicator(
                     onRefresh: () async {

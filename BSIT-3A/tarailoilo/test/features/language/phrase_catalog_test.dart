@@ -14,7 +14,6 @@ void main() {
       'pronunciation': 'ee-sa ka bat-choy, pa-lee-hog',
       'filipinoMeaning': 'Isang batchoy, pakiusap.',
       'audioUrl': 'https://cdn.example.com/batchoy.mp3',
-      'isEmergency': false,
     });
 
     expect(phrase.id, 'batchoy');
@@ -24,7 +23,6 @@ void main() {
     expect(phrase.pronunciation, 'ee-sa ka bat-choy, pa-lee-hog');
     expect(phrase.filipinoMeaning, 'Isang batchoy, pakiusap.');
     expect(phrase.audioUrl, 'https://cdn.example.com/batchoy.mp3');
-    expect(phrase.isEmergency, isFalse);
   });
 
   test('rejects CMS records missing required phrase text', () {
