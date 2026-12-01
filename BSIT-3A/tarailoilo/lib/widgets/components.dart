@@ -561,69 +561,14 @@ class _CollectionState extends State<Collection> {
 
 /* ------------------------------------------------------------------- Hero */
 
-class AccountButton extends StatefulWidget {
-  const AccountButton({super.key, required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  State<AccountButton> createState() => _AccountButtonState();
-}
-
-class _AccountButtonState extends State<AccountButton> {
-  bool _down = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Account settings',
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => setState(() => _down = true),
-        onTapUp: (_) => setState(() => _down = false),
-        onTapCancel: () => setState(() => _down = false),
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          scale: _down ? 0.88 : 1,
-          duration: const Duration(milliseconds: 140),
-          child: ClipOval(
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: _down ? AppColors.pur : rgba(255, 255, 255, .7),
-                  border: Border.all(color: AppColors.pur, width: 2),
-                ),
-                child: Center(
-                  child: Icn(
-                    Ic.user,
-                    size: 22,
-                    color: _down ? Colors.white : AppColors.pur,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class HeroCarousel extends StatefulWidget {
   const HeroCarousel({
     super.key,
     required this.slides,
     required this.height,
-    required this.onAccount,
   });
   final List<HeroSlide> slides;
   final double height;
-  final VoidCallback onAccount;
 
   @override
   State<HeroCarousel> createState() => _HeroCarouselState();
@@ -689,11 +634,6 @@ class _HeroCarouselState extends State<HeroCarousel> {
                   stops: const [0, .45, 1],
                 ),
               ),
-            ),
-            Positioned(
-              top: math.max(14.0, mq.padding.top),
-              right: 16,
-              child: AccountButton(onTap: widget.onAccount),
             ),
             Positioned(
               left: 24,
@@ -1379,6 +1319,7 @@ final List<_NavItem> _navItems = [
   _NavItem('map', 'Map', Ic.map),
   _NavItem('language', 'Language', Ic.language),
   _NavItem('events', 'Events', Ic.events),
+  _NavItem('account', 'Account', Ic.user),
 ];
 
 /// Moving-ball nav: ball grows, shrinks, glides across, then expands at the new item.
@@ -1488,7 +1429,8 @@ class _BottomNavState extends State<BottomNav> {
             ),
             child: LayoutBuilder(
               builder: (context, c) {
-                final itemW = c.maxWidth / 5;
+                final itemW = c.maxWidth / _navItems.length;
+                final ball = math.min(54.0, itemW - 2);
                 return Stack(
                   children: [
                     AnimatedPositioned(
@@ -1503,8 +1445,8 @@ class _BottomNavState extends State<BottomNav> {
                             scale: _scale,
                             duration: const Duration(milliseconds: 200),
                             child: Container(
-                              width: 54,
-                              height: 54,
+                              width: ball,
+                              height: ball,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 gradient: RadialGradient(

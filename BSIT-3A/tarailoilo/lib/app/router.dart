@@ -36,7 +36,7 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
 
 /// Builds the app's [GoRouter].
 ///
-/// * The 5 tabs use a [StatefulShellRoute], so each tab keeps its own back
+/// * The 6 tabs use a [StatefulShellRoute], so each tab keeps its own back
 ///   stack and scroll position when you switch tabs.
 /// * [_redirect] is the single place that decides splash → login → tabs.
 ///   Admin tools are not in this app; they live in the separate admin website.
@@ -132,7 +132,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => TermsScreen(onClose: () => context.pop()),
       ),
 
-      // ---------------- Bottom navigation (5 tabs) ----------------
+      // ---------------- Bottom navigation (6 tabs) ----------------
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             AppShell(navigationShell: navigationShell),
@@ -153,25 +153,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'saved',
                     builder: (context, state) => const SavedScreen(),
-                  ),
-                  GoRoute(
-                    path: 'profile',
-                    builder: (context, state) => const ProfileScreen(),
-                    routes: [
-                      // My Journey is opened from the Account page.
-                      GoRoute(
-                        path: 'journey',
-                        builder: (context, state) => const PlacesPassedScreen(),
-                        routes: [
-                          GoRoute(
-                            path: 'route/:id',
-                            builder: (context, state) => RouteDetailScreen(
-                              routeId: state.pathParameters['id']!,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
                   ),
                 ],
               ),
@@ -263,6 +244,30 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     builder: (context, state) =>
                         EventDetailScreen(eventId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          // Tab 6: Account
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  // My Journey is opened from the Account page.
+                  GoRoute(
+                    path: 'journey',
+                    builder: (context, state) => const PlacesPassedScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'route/:id',
+                        builder: (context, state) => RouteDetailScreen(
+                          routeId: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

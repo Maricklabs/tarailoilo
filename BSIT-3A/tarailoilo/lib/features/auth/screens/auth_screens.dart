@@ -10,6 +10,7 @@ import '/app/theme.dart';
 import '/widgets/anim.dart';
 import '../widgets/auth_shell.dart';
 import '/widgets/element_design.dart';
+import '/features/onboarding/widgets/animated_logo_intro.dart';
 import '../widgets/terms_checkbox.dart';
 import 'dart:ui' show ImageFilter;
 
@@ -29,34 +30,36 @@ class LoadingScreen extends StatefulWidget {
 }
 
 class _LoadingScreenState extends State<LoadingScreen> {
-  Timer? _t;
+  /// Marks where the login screen draws its logo, so the intro logo can shrink
+  /// into exactly that spot.
+  final GlobalKey _logoSlot = GlobalKey();
 
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer(const Duration(milliseconds: 2400), widget.onDone);
-  }
+  /// The login screen, laid out invisibly under the animation (logo hidden).
+  /// It fades in as the intro logo shrinks, then the router swaps to the real
+  /// WelcomeScreen, which looks identical.
+  late final Widget _underlay = ExcludeSemantics(
+    child: IgnorePointer(
+      child: WelcomeScreen(
+        logoKey: _logoSlot,
+        logoVisible: false,
+        onLogin: () {},
+        onGuest: () {},
+        onSignIn: () {},
+      ),
+    ),
+  );
 
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
+  /// Plays the 5 s animated TARA ILOILO logo (letters, then shrink into the
+  /// login logo spot), then calls [onDone]. The splash route only exists at
+  /// app launch, so this never plays again afterwards.
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Entrance(
-            duration: const Duration(milliseconds: 1300),
-            curve: kEase,
-            fromScale: 0.85,
-            child: const Logo(small: true),
-          ),
-        ),
+      body: AnimatedLogoIntro(
+        onDone: widget.onDone,
+        targetKey: _logoSlot,
+        underlay: _underlay,
       ),
     );
   }
@@ -64,7 +67,10 @@ class _LoadingScreenState extends State<LoadingScreen> {
 
 /* FRAME 2 */
 class WelcomeScreen extends StatelessWidget {
-  const WelcomeScreen({super.key, required this.onLogin, required this.onGuest, required this.onSignIn});
+  const WelcomeScreen({super.key, required this.onLogin, required this.onGuest, required this.onSignIn, this.logoKey, this.logoVisible = true});
+  /// Only used by the intro animation to find and hide the logo slot.
+  final Key? logoKey;
+  final bool logoVisible;
   final VoidCallback onLogin;
   final VoidCallback onGuest;
   final VoidCallback onSignIn;
@@ -81,7 +87,7 @@ class WelcomeScreen extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Logo(),
+                KeyedSubtree(key: logoKey, child: Visibility(visible: logoVisible, maintainSize: true, maintainAnimation: true, maintainState: true, child: const Logo())),
                 const SizedBox(height: 28),
                 GlassButton(label: 'Log in', color: GlassColor.purple, onPressed: onLogin),
                 const SizedBox(height: 28),

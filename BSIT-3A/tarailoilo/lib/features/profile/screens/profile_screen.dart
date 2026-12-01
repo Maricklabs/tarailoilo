@@ -9,13 +9,13 @@ import '../../auth/controllers/auth_service.dart' as auth;
 import '../../auth/controllers/terms_acceptance.dart';
 import 'account_flow.dart';
 
-/// S8 Account (route `/home/profile`).
+/// S8 Account (route `/account`, the last tab of the bottom navigation).
 ///
 /// Hosts the whole Account section ([AccountFlow]): profile card, Favorites,
 /// **My Journey**, Events/Foods collections, settings, help and Log Out.
 /// Account sub-pages (Edit Profile, Feedback, FAQ, ...) keep their own small
 /// back stack inside [AccountFlow]; My Journey is a normal router page
-/// (`/home/profile/journey`) so its Back button returns here.
+/// (`/account/journey`) so its Back button returns here.
 ///
 /// The profile is loaded from Supabase `profiles` inside [AccountFlow].
 class ProfileScreen extends ConsumerWidget {

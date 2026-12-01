@@ -60,7 +60,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               scroll: _scroll,
               askKey: _askKey,
               onOpen: (it) => context.push(AppRoutes.forItem(it)),
-              onAccount: () => context.push(AppRoutes.profile),
               onSeeAll: () => context.go(AppRoutes.events),
               onAsk: openChat,
               onLens: () => context.push(AppRoutes.scan(mode: 'landmark')),

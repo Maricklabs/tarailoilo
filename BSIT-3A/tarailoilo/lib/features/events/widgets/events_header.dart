@@ -48,14 +48,6 @@ class EventsHeader extends StatelessWidget {
                     icon: const Icon(Icons.arrow_back, size: 20),
                     label: const Text('TARA ILO', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'Profile',
-                    color: EventsColors.yellow,
-                    iconSize: 32,
-                    onPressed: () => context.push(AppRoutes.profile),
-                    icon: const Icon(Icons.account_circle_outlined),
-                  ),
                 ],
               ),
               Padding(

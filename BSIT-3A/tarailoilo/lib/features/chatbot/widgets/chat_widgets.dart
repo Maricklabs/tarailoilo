@@ -16,16 +16,14 @@ const Color _kGlassText = Color(0xFF7D2F66);
 
 /* ------------------------------------------------------------------ Header */
 
-/// Light pink header: back + branding + account on one row, then heading and subtitle.
-/// The back and account buttons are passed in so this file stays independent of the dashboard.
+/// Light pink header: back + branding on one row, then heading and subtitle.
+/// The back button is passed in so this file stays independent of the dashboard.
 class ChatHeader extends StatelessWidget {
   const ChatHeader({
     super.key,
     required this.backButton,
-    required this.accountButton,
   });
   final Widget backButton;
-  final Widget accountButton;
 
   @override
   Widget build(BuildContext context) {
@@ -59,8 +57,6 @@ class ChatHeader extends StatelessWidget {
                       color: AppColors.deep,
                     ),
                   ),
-                  const Spacer(),
-                  accountButton,
                 ],
               ),
               const SizedBox(height: 14),

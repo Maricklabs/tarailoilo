@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
 import '../../../data/chat_content.dart';
-import '../../../widgets/components.dart' show AccountButton;
 import '../../../widgets/detail_parts.dart' show RoundBackButton;
 import '../controllers/chat_controller.dart';
 import '../controllers/chat_providers.dart';
@@ -22,7 +21,6 @@ class ChatbotScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AskTataScreen(
         controller: ref.watch(chatControllerProvider),
         onBack: () => context.pop(),
-        onAccount: () => context.push(AppRoutes.profile),
       );
 }
 
@@ -31,12 +29,10 @@ class AskTataScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.onBack,
-    required this.onAccount,
   });
 
   final ChatController controller;
   final VoidCallback onBack;
-  final VoidCallback onAccount;
 
   @override
   State<AskTataScreen> createState() => _AskTataScreenState();
@@ -100,7 +96,6 @@ class _AskTataScreenState extends State<AskTataScreen> with WidgetsBindingObserv
         children: [
           ChatHeader(
             backButton: RoundBackButton(onTap: widget.onBack),
-            accountButton: AccountButton(onTap: widget.onAccount),
           ),
           Expanded(
             child: GestureDetector(

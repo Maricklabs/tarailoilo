@@ -82,12 +82,6 @@ class PhraseShowModeScreen extends ConsumerWidget {
                                 fontSize: 12,
                               ),
                             ),
-                            const Spacer(),
-                            const Icon(
-                              Icons.account_circle_outlined,
-                              color: primary,
-                              size: 35,
-                            ),
                           ],
                         ),
                         const SizedBox(height: 20),

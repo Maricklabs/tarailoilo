@@ -6,7 +6,7 @@ class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
   final StatefulNavigationShell navigationShell;
 
-  static const _ids = ['home', 'dining', 'map', 'language', 'events'];
+  static const _ids = ['home', 'dining', 'map', 'language', 'events', 'account'];
 
   void _onSelect(String id) {
     final i = _ids.indexOf(id);

@@ -19,14 +19,12 @@ class DiningHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.trailing,
-    this.onProfileTap,
   });
 
   final String title;
 
   /// Optional pill next to the title (e.g. "Locate in Maps").
   final Widget? trailing;
-  final VoidCallback? onProfileTap;
 
   @override
   Widget build(BuildContext context) {
@@ -57,13 +55,6 @@ class DiningHeader extends StatelessWidget {
                   letterSpacing: 0.6,
                   color: DiningColors.purple,
                 ),
-              ),
-              const Spacer(),
-              IconButton(
-                tooltip: 'Profile',
-                icon: const Icon(Icons.account_circle_outlined,
-                    color: DiningColors.purple),
-                onPressed: onProfileTap,
               ),
             ],
           ),

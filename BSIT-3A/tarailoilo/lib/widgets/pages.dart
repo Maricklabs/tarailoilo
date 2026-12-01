@@ -17,7 +17,6 @@ class Home extends StatefulWidget {
     required this.scroll,
     required this.askKey,
     required this.onOpen,
-    required this.onAccount,
     required this.onSeeAll,
     required this.onAsk,
     required this.onLens,
@@ -34,7 +33,6 @@ class Home extends StatefulWidget {
   final ScrollController scroll;
   final GlobalKey askKey;
   final ValueChanged<ContentItem> onOpen;
-  final VoidCallback onAccount;
   final VoidCallback onSeeAll;
   final VoidCallback onAsk;
   final VoidCallback onLens;
@@ -100,7 +98,6 @@ class _HomeState extends State<Home> {
                       child: HeroCarousel(
                         slides: slides,
                         height: heroH,
-                        onAccount: widget.onAccount,
                       ),
                     ),
                     Positioned(
