@@ -100,12 +100,6 @@ class AccountFlowState extends State<AccountFlow> {
     setState(() => _stack = [..._stack, r]);
   }
 
-  // After a report is sent, the user lands on Help and Support.
-  void _toHelp() => setState(() => _stack = [AccountRoute.account, AccountRoute.help]);
-
-  // After feedback is sent, the user goes back to the Account page.
-  void _toAccount() => setState(() => _stack = [AccountRoute.account]);
-
   @override
   Widget build(BuildContext context) {
     final route = _stack.last;
@@ -154,22 +148,10 @@ class AccountFlowState extends State<AccountFlow> {
         );
       case AccountRoute.notifications:
         return NotificationSettingsScreen(onBack: _back);
-      case AccountRoute.feedback:
-        return FeedbackScreen(onBack: _back, onDone: _toAccount);
-      case AccountRoute.guide:
-        return InfoPageScreen(route: AccountRoute.guide, onBack: _back);
-      case AccountRoute.aboutUs:
-        return InfoPageScreen(route: AccountRoute.aboutUs, onBack: _back);
       case AccountRoute.faq:
         return FaqScreen(onBack: _back, onNavigate: widget.onNavigate, onLoginRequired: widget.onLoginRequired);
       case AccountRoute.help:
-        return HelpSupportScreen(onBack: _back, onNavigate: _push);
-      case AccountRoute.reportProblem:
-        return ReportProblemScreen(onBack: _back, onDone: _toHelp);
-      case AccountRoute.reportInfo:
-        return ReportInfoScreen(onBack: _back, onDone: _toHelp);
-      case AccountRoute.troubleshooting:
-        return TroubleshootingScreen(onBack: _back);
+        return HelpSupportScreen(onBack: _back);
       case AccountRoute.changeAvatar:
         return ChangeAvatarScreen(
           initial: _user.avatar,

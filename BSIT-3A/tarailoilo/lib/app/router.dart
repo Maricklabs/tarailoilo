@@ -13,8 +13,6 @@ import '../features/dining/screens/restaurant_detail_screen.dart';
 import '../features/events/screens/event_detail_screen.dart';
 import '../features/events/screens/events_calendar_screen.dart';
 import '../features/home/screens/home_screen.dart';
-import '../features/home/screens/recommendations_screen.dart';
-import '../features/home/screens/saved_screen.dart';
 import '../features/language/screens/phrase_show_mode_screen.dart';
 import '../features/language/screens/phrase_detail_screen.dart';
 import '../features/language/screens/phrasebook_screen.dart';
@@ -143,18 +141,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'recommendations',
-                    builder: (context, state) => RecommendationsScreen(
-                      becauseYouVisitedId: state.uri.queryParameters['from'],
-                    ),
-                  ),
-                  GoRoute(
-                    path: 'saved',
-                    builder: (context, state) => const SavedScreen(),
-                  ),
-                ],
               ),
             ],
           ),

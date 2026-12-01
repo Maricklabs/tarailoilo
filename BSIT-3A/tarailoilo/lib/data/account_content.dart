@@ -12,16 +12,14 @@ enum AccountRoute {
   account,
   editProfile,
   notifications,
-  feedback,
-  guide,
   faq,
   help,
-  aboutUs,
-  reportProblem,
-  reportInfo,
-  troubleshooting,
   changeAvatar,
 }
+
+/// Feedback, TARA Guide, About Us and the Help forms live on this website
+/// (opened in an in-app browser tab), so the app has no forms of its own.
+const String kInfoSite = 'https://tarailoilo-info.vercel.app';
 
 /// Places outside the Account section that an FAQ card can send the user to.
 /// The Dashboard decides what each one does (see Dashboard._navigateTo).
@@ -139,26 +137,8 @@ class PageInfo {
 const Map<AccountRoute, PageInfo> kPageInfo = {
   AccountRoute.account: PageInfo('Account', 'Back to Home'),
   AccountRoute.help: PageInfo('Help and Support', 'Back to Account'),
-  AccountRoute.reportProblem: PageInfo(
-    'Report a Problem',
-    'Back to Help and Support',
-    subtitle: "Report bugs, errors, or features that aren't working properly.",
-  ),
-  AccountRoute.reportInfo: PageInfo(
-    'Report Incorrect Information',
-    'Back to Help and Support',
-    subtitle: 'Notify us about inaccurate landmark details, food descriptions, or event information.',
-  ),
-  AccountRoute.troubleshooting: PageInfo(
-    'App Troubleshooting',
-    'Back to Help and Support',
-    subtitle: 'Find solutions to common technical problems, such as camera, GPS, or login issues.',
-  ),
   AccountRoute.faq: PageInfo('Frequently Asked Questions', 'Back to Account'),
-  AccountRoute.guide: PageInfo('TARA Guide', 'Back to Account'),
-  AccountRoute.aboutUs: PageInfo('About Us', 'Back to Account'),
   AccountRoute.notifications: PageInfo('Notification Settings', 'Back to Account'),
-  AccountRoute.feedback: PageInfo('Feedback', 'Back to Account'),
   AccountRoute.changeAvatar: PageInfo(
     'Change Avatar',
     'Back to Account',
@@ -172,13 +152,16 @@ const Map<AccountRoute, PageInfo> kPageInfo = {
 enum SettingsAction { deleteAccount }
 
 class SettingsEntry {
-  const SettingsEntry(this.label, this.icon, {this.route, this.action});
+  const SettingsEntry(this.label, this.icon, {this.route, this.action, this.sitePath});
   final String label;
 
   /// Icon key, see AcIc in widgets/account_widgets.dart.
   final String icon;
   final AccountRoute? route;
   final SettingsAction? action;
+
+  /// Page on [kInfoSite] to open instead of an in-app page.
+  final String? sitePath;
 }
 
 class SettingsGroup {
@@ -190,131 +173,44 @@ class SettingsGroup {
 const List<SettingsGroup> kSettingsGroups = [
   SettingsGroup('Settings', [
     SettingsEntry('Notifications Settings', 'bell', route: AccountRoute.notifications),
-    SettingsEntry('Feedback', 'feedback', route: AccountRoute.feedback),
+    SettingsEntry('Feedback', 'feedback', sitePath: '/feedback'),
     SettingsEntry('Delete Account', 'trash', action: SettingsAction.deleteAccount),
   ]),
   SettingsGroup('Help and Information', [
-    SettingsEntry('TARA Guide', 'book', route: AccountRoute.guide),
+    SettingsEntry('TARA Guide', 'book', sitePath: '/taraguide'),
     SettingsEntry('FAQ', 'faq', route: AccountRoute.faq),
     SettingsEntry('Help and Support', 'support', route: AccountRoute.help),
-    SettingsEntry('About Us', 'info', route: AccountRoute.aboutUs),
+    SettingsEntry('About Us', 'info', sitePath: '/about'),
   ]),
 ];
 
 /* ----------------------------------------------------------- Help & Support */
 
 class HelpOption {
-  const HelpOption(this.title, this.description, this.route);
+  const HelpOption(this.title, this.description, this.sitePath);
   final String title;
   final String description;
-  final AccountRoute route;
+
+  /// Page on [kInfoSite].
+  final String sitePath;
 }
 
 const List<HelpOption> kHelpOptions = [
   HelpOption(
     'Report a Problem',
     "Report bugs, errors, or features that aren't working properly.",
-    AccountRoute.reportProblem,
+    '/help/reportaproblem',
   ),
   HelpOption(
     'Report Incorrect Information',
     'Notify us about inaccurate landmark details, food descriptions, or event information.',
-    AccountRoute.reportInfo,
+    '/help/reportincorrectinfo',
   ),
   HelpOption(
     'App Troubleshooting',
     'Find solutions to common technical problems, such as camera, GPS, or login issues.',
-    AccountRoute.troubleshooting,
+    '/help/troubleshoot',
   ),
-];
-
-/* -------------------------------------------------------------- Report forms */
-
-const String kProblemCategoryLabel = 'Problem Category';
-const String kProblemCategoryPlaceholder = 'Select a Problem to report';
-const String kProblemDescribeLabel = 'Describe the Problem';
-const List<String> kProblemCategories = [
-  'App Crashing',
-  'Login & Account Issues',
-  'Navigation Issues',
-  'Tara Lens Issues',
-  'Map & Location Issues',
-  'Notification Issues',
-  'Chatbot Issues',
-  'Other',
-];
-
-const String kInfoCategoryLabel = 'Problem Category';
-const String kInfoCategoryPlaceholder = 'Select a category';
-const String kInfoDescribeLabel = 'Describe the Incorrect Information';
-const String kInfoCorrectionLabel = 'Suggested Correction';
-const List<String> kIncorrectInfoCategories = ['Landmarks', 'Local Food', 'Phrasebook'];
-
-const String kTextAreaHint = 'Write something here...';
-const String kSubmitLabel = 'Submit';
-
-/* ------------------------------------------------------------ Confirmations */
-
-/// How long a thank-you modal stays before the app moves on.
-const Duration kConfirmationDuration = Duration(seconds: 5);
-
-class ModalCopy {
-  const ModalCopy(this.title, this.description);
-  final String title;
-  final String description;
-}
-
-const ModalCopy kReportProblemThanks = ModalCopy(
-  'Thank you for reporting the problem!',
-  'You may check our FAQ, App Troubleshooting, or ask our AI Chatbot TATA to see if your problem is already addressed.',
-);
-
-const ModalCopy kReportInfoThanks = ModalCopy(
-  'Thank you for reporting the incorrect information!',
-  'We will review this problem and make changes.',
-);
-
-const ModalCopy kFeedbackThanks = ModalCopy(
-  'Thank you for helping us make our app even better!',
-  'TARA ILOILO would take this to our highest priority for you to enjoy using our app.',
-);
-
-/* ------------------------------------------------------------ Troubleshooting */
-
-const String kTroubleshootHeading = 'Having trouble?';
-const String kTroubleshootSubheading = 'Select an issue to view possible solutions.';
-const String kSolutionLabel = 'Possible Solution:';
-
-class TroubleshootItem {
-  const TroubleshootItem(this.title, this.description, this.solutions);
-  final String title;
-  final String description;
-  final List<String> solutions;
-}
-
-const List<TroubleshootItem> kTroubleshootItems = [
-  TroubleshootItem('Camera Not Working', 'TARA Lens cannot access or open your camera.', [
-    'Check your device settings and allow TARA Iloilo to access your camera.',
-    'Close and reopen the app.',
-  ]),
-  TroubleshootItem('Location Not Detected', "Your current location isn't showing correctly.", [
-    "Turn on your device's location services and allow location permission for TARA Iloilo.",
-    'Make sure GPS is enabled.',
-  ]),
-  TroubleshootItem('Notifications Not Appearing', "You aren't receiving place or event notifications.", [
-    "Check that notifications are enabled in both your device settings and TARA Iloilo's Notification Settings.",
-  ]),
-  TroubleshootItem('Unable to Log In', 'You cannot access your account.', [
-    'Double-check your login credentials and internet connection.',
-    'If the issue continues, use Help and Support to report it.',
-  ]),
-  TroubleshootItem('App Not Loading', "Pages or information aren't loading properly.", [
-    'Check your internet connection.',
-    'Close and reopen the app, then try again.',
-  ]),
-  TroubleshootItem('TATA Not Responding', "The chatbot isn't generating a response.", [
-    'Check your internet connection and try sending your question again.',
-  ]),
 ];
 
 /* ----------------------------------------------------------------------- FAQ */
@@ -362,12 +258,6 @@ const List<FaqItem> kFaqItems = [
   ),
 ];
 
-/* ---------------------------------------------------------- Guide and About */
-
-/// Empty for now. When content is added, each string becomes a paragraph on the page.
-const List<String> kGuideParagraphs = [];
-const List<String> kAboutParagraphs = [];
-
 /* ------------------------------------------------------------ Notifications */
 
 const String kNotificationHeading = 'TARA ILO NOTIFICATION';
@@ -411,7 +301,3 @@ const String kDeleteWarning =
 const String kDeleteCheckbox = 'I understand this, and will proceed.';
 const String kDeleteConfirm = 'Delete This Account';
 const String kCancelLabel = 'Cancel';
-
-/* ------------------------------------------------------------------ Feedback */
-
-const String kFeedbackHeading = 'Let us know how we can improve our app even better!';

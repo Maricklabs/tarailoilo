@@ -29,7 +29,6 @@ final isOnlineProvider = StreamProvider<bool>((ref) async* {
 
 /// Keys used in SharedPreferences, kept in one place to avoid typos.
 abstract final class PrefKeys {
-  static const onboardingDone = 'onboarding_done';
   static const isGuest = 'is_guest';
   static const language = 'language';
   static const rememberMe = 'remember_me';
@@ -45,16 +44,12 @@ abstract final class PrefKeys {
 class AppSession {
   const AppSession({
     required this.splashDone,
-    required this.onboardingDone,
     required this.isSignedIn,
     required this.isGuest,
   });
 
   /// S1 finished its sync check and may leave the splash screen.
   final bool splashDone;
-
-  /// The first-run onboarding (S2) has been completed on this device.
-  final bool onboardingDone;
 
   /// A Supabase user is logged in AND passed the Google Authenticator code.
   final bool isSignedIn;
@@ -67,13 +62,11 @@ class AppSession {
 
   AppSession copyWith({
     bool? splashDone,
-    bool? onboardingDone,
     bool? isSignedIn,
     bool? isGuest,
   }) {
     return AppSession(
       splashDone: splashDone ?? this.splashDone,
-      onboardingDone: onboardingDone ?? this.onboardingDone,
       isSignedIn: isSignedIn ?? this.isSignedIn,
       isGuest: isGuest ?? this.isGuest,
     );
@@ -99,7 +92,6 @@ class SessionController extends Notifier<AppSession> {
     }
     return AppSession(
       splashDone: false,
-      onboardingDone: prefs.getBool(PrefKeys.onboardingDone) ?? false,
       isSignedIn: signedIn,
       isGuest: prefs.getBool(PrefKeys.isGuest) ?? false,
     );
@@ -107,12 +99,6 @@ class SessionController extends Notifier<AppSession> {
 
   /// Called by S1 Splash once the offline-pack / sync check is done.
   void finishSplash() => state = state.copyWith(splashDone: true);
-
-  /// Called by S2 Onboarding when the user finishes the first-run flow.
-  Future<void> completeOnboarding() async {
-    await _prefs.setBool(PrefKeys.onboardingDone, true);
-    state = state.copyWith(onboardingDone: true);
-  }
 
   /// "Continue as guest" on S3. Offline features still work for guests.
   Future<void> continueAsGuest() async {

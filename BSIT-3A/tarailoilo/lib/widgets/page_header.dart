@@ -23,6 +23,7 @@ class PageHeader extends StatelessWidget {
     this.label = 'TARA ILO',
     this.onBack,
     this.trailing,
+    this.below,
   });
 
   final String title;
@@ -43,6 +44,10 @@ class PageHeader extends StatelessWidget {
   /// Button at the end of the title row (calendar toggle, Locate, Scan...).
   final Widget? trailing;
 
+  /// Button on its own line under the title (Locate in Maps on a dish). The
+  /// title then gets the full width and up to 2 lines, so long names show.
+  final Widget? below;
+
   @override
   Widget build(BuildContext context) {
     // Poppins like the Events screen, so every header looks the same.
@@ -52,7 +57,7 @@ class PageHeader extends StatelessWidget {
     return Material(
       color: background,
       child: ConstrainedBox(
-        // Same height everywhere; only a 2-line subtitle can make it taller.
+        // Same height everywhere; only a long subtitle or a [below] button makes it taller.
         constraints: BoxConstraints(minHeight: top + kHeaderHeight),
         child: Padding(
           padding: EdgeInsets.fromLTRB(8, top + 4, 12, 12),
@@ -86,7 +91,7 @@ class PageHeader extends StatelessWidget {
                     Expanded(
                       child: Text(
                         title,
-                        maxLines: 1,
+                        maxLines: below != null ? 2 : 1,
                         overflow: TextOverflow.ellipsis,
                         style: (back != null ? text.headlineSmall : text.headlineMedium)
                             ?.copyWith(color: titleColor, fontWeight: FontWeight.w700),
@@ -105,6 +110,11 @@ class PageHeader extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: text.titleLarge?.copyWith(color: subtitleColor ?? accent),
                   ),
+                ),
+              if (below != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                  child: below,
                 ),
             ],
           ),

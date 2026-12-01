@@ -19,18 +19,18 @@ class DiningHeader extends StatelessWidget {
   const DiningHeader({
     super.key,
     required this.title,
-    this.trailing,
+    this.below,
   });
 
   final String title;
 
-  /// Optional pill next to the title (e.g. "Locate in Maps").
-  final Widget? trailing;
+  /// Optional pill under the title (e.g. "Locate in Maps").
+  final Widget? below;
 
   @override
   Widget build(BuildContext context) => PageHeader(
         title: title,
-        trailing: trailing,
+        below: below,
         background: DiningColors.headerTint,
         accent: DiningColors.purple,
         titleColor: DiningColors.purple,

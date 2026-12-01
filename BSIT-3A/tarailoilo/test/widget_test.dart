@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('Splash routes a returning guest to the tabs', (tester) async {
     SharedPreferences.setMockInitialValues({
-      PrefKeys.onboardingDone: true,
       PrefKeys.isGuest: true,
     });
     final prefs = await SharedPreferences.getInstance();

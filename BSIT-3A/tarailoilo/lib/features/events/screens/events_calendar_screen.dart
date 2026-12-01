@@ -173,6 +173,7 @@ class _EventsCalendarScreenState extends ConsumerState<EventsCalendarScreen> {
           DropdownButton<DateTime>(
             value: month,
             underline: const SizedBox.shrink(),
+            menuMaxHeight: 240, // about 5 months shown; scroll for the rest
             items: [
               for (final m in months)
                 DropdownMenuItem(value: m, child: Text('${_monthNames[m.month - 1]} ${m.year}')),

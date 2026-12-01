@@ -15,8 +15,6 @@ abstract final class AppRoutes {
 
   // ---- Tab 1: Home ----
   static const home = '/home'; // S4
-  static const recommendations = '/home/recommendations'; // S5
-  static const saved = '/home/saved'; // S7
   // ---- Tab 6: Account (last item of the bottom navigation) ----
   static const profile = '/account'; // S8 Account
   // My Journey lives under Account, so Back returns to the Account page.

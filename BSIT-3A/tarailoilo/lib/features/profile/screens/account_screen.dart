@@ -6,6 +6,7 @@ import '../../events/controllers/events_controller.dart';
 import '../../../widgets/components.dart' show Collection;
 import '../../../data/content.dart';
 import '../../../data/content_repository.dart';
+import '../../../data/remote/supabase_service.dart';
 import '../../../widgets/icons.dart';
 import '../../../data/account_content.dart';
 import '../../../app/theme.dart';
@@ -115,7 +116,25 @@ class AccountScreen extends ConsumerWidget {
           else
             Collection(title: 'Events You Have Marked', items: markedEvents, onOpen: onOpenItem),
           const SizedBox(height: 14),
-          Collection(title: 'Foods Archive', items: kFoods, onOpen: onOpenItem),
+          // Foods Archive: the dishes the user saved (same favorites table), newest first.
+          ListenableBuilder(
+            listenable: ContentRepository.instance,
+            builder: (context, _) {
+              final all = ContentRepository.instance.foods;
+              final items = [
+                for (final id in favoriteIds) ...all.where((f) => f.id == id),
+              ];
+              if (items.isEmpty) {
+                return _EmptyCollection(
+                  title: 'Foods Archive',
+                  message: guest
+                      ? 'Log in to save dishes here.'
+                      : 'No saved dishes yet. Tap the heart on a dish to keep it here.',
+                );
+              }
+              return Collection(title: 'Foods Archive', items: items, onOpen: onOpenItem);
+            },
+          ),
           const SizedBox(height: 30),
 
           const SectionTitle('Account Settings', big: true),
@@ -129,7 +148,9 @@ class AccountScreen extends ConsumerWidget {
                 title: entry.label,
                 tone: entry.action == SettingsAction.deleteAccount ? TileTone.red : TileTone.purple,
                 onTap: () {
-                  if (entry.route != null) {
+                  if (entry.sitePath != null) {
+                    openInfoSite(entry.sitePath!);
+                  } else if (entry.route != null) {
                     onNavigate(entry.route!);
                   } else if (entry.action == SettingsAction.deleteAccount) {
                     _deleteFlow(context);
@@ -242,6 +263,14 @@ class _ProfileCard extends StatelessWidget {
                   style: jost(size: 21, weight: FontWeight.w700, height: 1.2, color: AppColors.deep),
                 ),
                 const SizedBox(height: 2),
+                // The email the account was registered with (guests have none).
+                if (SupabaseService.currentUser?.email case final email? when !guest)
+                  Text(
+                    email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: jost(size: 13.6, weight: FontWeight.w700, color: AppColors.soft),
+                  ),
                 Text(
                   guest ? kGuestAccountLabel : 'Member since ${user.memberSince}',
                   style: jost(size: 13.6, color: AppColors.soft),

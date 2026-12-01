@@ -21,9 +21,6 @@ import '../widgets/events_theme.dart';
 /// time, a large image, the orange location pill with distance, the History
 /// / About text, and Similar Events. Also shows what the spec asks for:
 /// organizer, source link, the Verified Event badge and the original Facebook post.
-///
-/// TODO(events): closures on the map, "Remind me" and area alerts (S21),
-/// and Dinagyang festival mode.
 class EventDetailScreen extends ConsumerWidget {
   const EventDetailScreen({super.key, required this.eventId});
 

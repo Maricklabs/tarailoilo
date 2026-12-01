@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/favorites.dart';
 import '../../../app/routes.dart';
+import '../../../widgets/favorite_button.dart' show requireAccount;
 import '../data/dining_models.dart';
 import '../data/dining_repository.dart';
 import '../data/dining_repository_factory.dart';
@@ -25,7 +28,6 @@ class DishDetailScreen extends StatefulWidget {
 
 class _DishDetailScreenState extends State<DishDetailScreen> {
   late Future<_DishBundle> _future = _load();
-  bool _saved = false; // TODO: wire to the favourites store.
 
   Future<_DishBundle> _load() async {
     final repo = widget.repository ?? resolveDiningRepository();
@@ -56,7 +58,7 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
             children: [
               DiningHeader(
                 title: dish?.name ?? 'Dish',
-                trailing: dish == null
+                below: dish == null
                     ? null
                     : _LocateChip(onTap: () => context.push(AppRoutes.map)),
               ),
@@ -68,10 +70,17 @@ class _DishDetailScreenState extends State<DishDetailScreen> {
                     onRetry: _retry,
                     isEmpty: (b) => b.dish == null,
                     emptyMessage: 'We could not find this dish.',
-                    builder: (context, b) => _Body(
-                      bundle: b,
-                      saved: _saved,
-                      onToggleSaved: () => setState(() => _saved = !_saved),
+                    // Saved to the account's favorites; they show in Foods Archive.
+                    builder: (context, b) => Consumer(
+                      builder: (context, ref, _) => _Body(
+                        bundle: b,
+                        saved: ref.watch(favoritesProvider).contains(b.dish!.id),
+                        onToggleSaved: () => requireAccount(
+                          context,
+                          'Foods Archive',
+                          () => ref.read(favoritesProvider.notifier).toggle(b.dish!.id),
+                        ),
+                      ),
                     ),
                   ),
                 ),
