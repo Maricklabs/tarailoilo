@@ -347,7 +347,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
             initialZoom: 13.5,
             minZoom: OfflineMapService.minZoom.toDouble(),
             maxZoom: 18,
-            cameraConstraint: CameraConstraint.contain(
+            cameraConstraint: CameraConstraint.containCenter(
               bounds: OfflineMapService.bounds,
             ),
             onTap: (_, __) {
@@ -460,8 +460,14 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
                       setState(() => _selected = null);
                       _startRoute(p.position, p.name);
                     },
-                    onDetails: () =>
-                        context.push(AppRoutes.landmark(_selected!.slug)),
+                    onDetails: () {
+                      final p = _selected!;
+                      if (p.fromDining) {
+                        context.go(AppRoutes.restaurant(p.slug));
+                      } else {
+                        context.push(AppRoutes.landmark(p.slug));
+                      }
+                    },
                   ),
                 ],
               ),
