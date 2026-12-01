@@ -1,3 +1,4 @@
+import '../../../widgets/page_header.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -22,84 +23,25 @@ class MapHeader extends StatelessWidget {
   final VoidCallback onScan;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: mapHeaderBg,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.of(context).padding.top + 8,
-        16,
-        12,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.of(context).maybePop(),
-            child: const Row(
-              children: [
-                Icon(Icons.arrow_back, size: 18, color: mapMagenta),
-                SizedBox(width: 8),
-                Text(
-                  'TARA ILO',
-                  style: TextStyle(
-                    color: mapMagenta,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+  Widget build(BuildContext context) => PageHeader(
+        title: 'TARA MAPS',
+        background: mapHeaderBg,
+        accent: mapMagenta,
+        titleColor: mapTitle,
+        trailing: Tooltip(
+          message: 'Scan Landmark',
+          child: InkWell(
+            onTap: onScan,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(color: mapTitle, shape: BoxShape.circle),
+              child: const Icon(Icons.photo_camera_outlined, color: Colors.white),
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              const Expanded(
-                child: Text(
-                  'TARA MAPS',
-                  style: TextStyle(
-                    color: mapTitle,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-              InkWell(
-                onTap: onScan,
-                borderRadius: BorderRadius.circular(12),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: const BoxDecoration(
-                        color: mapTitle,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.photo_camera_outlined,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Scan Landmark',
-                      style: TextStyle(
-                        color: mapMagenta,
-                        fontSize: 8,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+      );
 }
 
 class MapLegend extends StatelessWidget {

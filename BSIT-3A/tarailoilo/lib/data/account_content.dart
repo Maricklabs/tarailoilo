@@ -395,6 +395,12 @@ const List<String> kNotificationOffList = [
 ];
 const String kNotificationOffConfirm = 'Turn off Notifications';
 
+const String kNotificationAskTitle = 'Turn On Notifications?';
+const String kNotificationAskDescription =
+    'TaraIlo can tell you when you pass a place or landmark. You can change this anytime in Settings.';
+const String kNotificationAskConfirm = 'Turn on Notifications';
+const String kNotificationAskLater = 'Not now';
+
 /* ----------------------------------------------------------- Delete account */
 
 const String kDeleteTitle = 'ARE YOU SURE YOU WANT TO DELETE THIS ACCOUNT?';

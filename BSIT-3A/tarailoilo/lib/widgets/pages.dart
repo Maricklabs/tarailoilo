@@ -246,16 +246,6 @@ class Detail extends StatefulWidget {
 
 class _DetailState extends State<Detail> {
   final _sc = ScrollController();
-  bool _small = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _sc.addListener(() {
-      final s = _sc.hasClients && _sc.offset > 40;
-      if (s != _small) setState(() => _small = s);
-    });
-  }
 
   @override
   void dispose() {
@@ -274,7 +264,7 @@ class _DetailState extends State<Detail> {
         : const <String>[];
     return Column(
       children: [
-        DetailHeader(item: item, small: _small, onBack: widget.onBack),
+        DetailHeader(item: item, onBack: widget.onBack),
         Expanded(
           child: SingleChildScrollView(
             controller: _sc,

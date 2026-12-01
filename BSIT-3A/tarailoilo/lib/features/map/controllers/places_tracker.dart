@@ -4,6 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../../app/providers.dart' show PrefKeys;
 
 import '../../../data/iloilo_places.dart';
 import '../../../data/places_repository.dart';
@@ -46,15 +49,28 @@ class PlacesTracker extends ChangeNotifier {
     await _notifications.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-        iOS: DarwinInitializationSettings(),
+        // Permission is asked only when the user agrees (see below).
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
       ),
     );
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
     _notifReady = true;
+  }
+
+  /// Asks the phone for notification permission. Returns true if allowed.
+  /// Called only after the user says yes in the app.
+  Future<bool> requestNotificationPermission() async {
+    if (kIsWeb) return true; // the browser preview has no notifications
+    await _initNotifications();
+    final android = _notifications.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    if (android != null) return await android.requestNotificationsPermission() ?? false;
+    final ios = _notifications.resolvePlatformSpecificImplementation<
+        IOSFlutterLocalNotificationsPlugin>();
+    return await ios?.requestPermissions(alert: true, sound: true) ?? false;
   }
 
   Future<bool> _ensurePermission() async {
@@ -150,6 +166,8 @@ class PlacesTracker extends ChangeNotifier {
 
   Future<void> _notify(Place place) async {
     if (kIsWeb) return; //DELETE if it is turned to apk
+    final prefs = await SharedPreferences.getInstance();
+    if (!(prefs.getBool(PrefKeys.notificationsOn) ?? false)) return;
     await _notifications.show(
       id: place.id.hashCode & 0x7fffffff,
       title: 'You passed ${place.name}',

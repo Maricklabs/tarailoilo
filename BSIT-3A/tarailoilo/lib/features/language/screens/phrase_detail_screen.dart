@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart' show kHeaderHeight;
+import '../../../widgets/page_header.dart';
 import '../../../widgets/state_views.dart';
 import '../controllers/phrasebook_provider.dart';
 import '../data/phrase_catalog.dart';
@@ -32,7 +34,15 @@ class PhraseDetailScreen extends ConsumerWidget {
           data: (snapshot) {
             final phrase = findPhraseById(phraseId, snapshot.phrases);
             return Scaffold(
-              appBar: AppBar(title: const Text('Phrase')),
+              appBar: const PreferredSize(
+                preferredSize: Size.fromHeight(kHeaderHeight),
+                child: PageHeader(
+                  title: 'Phrase',
+                  background: Color(0xFFF7EDF5),
+                  accent: Color(0xFFB04491),
+                  titleColor: Color(0xFFB04491),
+                ),
+              ),
               body: phrase == null
                   ? const Center(child: Text('This phrase is not available.'))
                   : SingleChildScrollView(

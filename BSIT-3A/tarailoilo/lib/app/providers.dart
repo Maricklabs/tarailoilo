@@ -33,6 +33,12 @@ abstract final class PrefKeys {
   static const isGuest = 'is_guest';
   static const language = 'language';
   static const rememberMe = 'remember_me';
+
+  /// The one-time "Turn on notifications?" question was answered.
+  static const notificationsAsked = 'notifications_asked';
+
+  /// The user turned notifications on (off until they agree).
+  static const notificationsOn = 'notifications_on';
 }
 
 /// Everything the router needs to know about who is using the app.

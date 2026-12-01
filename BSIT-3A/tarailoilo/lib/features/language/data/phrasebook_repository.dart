@@ -169,7 +169,6 @@ class PhrasebookRepository {
             'pronunciation': fields['pronunciation'],
             'filipinoMeaning': fields['filipinoMeaning'],
             'audioUrl': _audioUrl(fields['audioRecording'], audioAssets),
-            'isEmergency': fields['isEmergency'] ?? false,
           });
         })
         .toList(growable: false);

@@ -1,3 +1,4 @@
+import 'package:iloilo_tourist_app/widgets/page_header.dart';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -21,70 +22,19 @@ const Color _kGlassText = Color(0xFF7D2F66);
 class ChatHeader extends StatelessWidget {
   const ChatHeader({
     super.key,
-    required this.backButton,
+    required this.onBack,
   });
-  final Widget backButton;
+  final VoidCallback onBack;
 
   @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final headingSize = (mq.size.width * 0.07).clamp(26.0, 34.0).toDouble();
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(16, 12 + mq.padding.top, 16, 16),
-      decoration: BoxDecoration(
-        color: _kHeaderPink,
-        border: Border(
-          bottom: BorderSide(color: rgba(205, 123, 180, .35), width: 1),
-        ),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kChatMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  backButton,
-                  const SizedBox(width: 12),
-                  Text(
-                    'TARA ILOILO',
-                    style: jost(
-                      size: 11.2,
-                      weight: FontWeight.w700,
-                      letterSpacing: 0.67,
-                      color: AppColors.deep,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                kChatHeading,
-                style: jost(
-                  size: headingSize,
-                  weight: FontWeight.w700,
-                  height: 1.1,
-                  color: AppColors.deep,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                kChatSubtitle,
-                style: jost(
-                  size: 14.4,
-                  weight: FontWeight.w600,
-                  letterSpacing: 0.3,
-                  color: AppColors.pur,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: kChatHeading,
+        subtitle: kChatSubtitle,
+        background: _kHeaderPink,
+        accent: AppColors.pur,
+        titleColor: AppColors.deep,
+        onBack: onBack,
+      );
 }
 
 /* ----------------------------------------------------------------- Bubbles */

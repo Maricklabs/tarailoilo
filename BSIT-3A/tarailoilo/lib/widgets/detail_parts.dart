@@ -1,3 +1,4 @@
+import 'page_header.dart';
 import 'package:flutter/material.dart';
 import '/app/theme.dart';
 import '../widgets/element_design.dart';
@@ -78,59 +79,24 @@ class DetailHeader extends StatelessWidget {
   const DetailHeader({
     super.key,
     required this.item,
-    required this.small,
     required this.onBack,
     this.onLocate,
   });
   final ContentItem item;
-  final bool small;
   final VoidCallback onBack;
 
   /// Landmark pages pass this so "Locate in Maps" really opens the map.
   final VoidCallback? onLocate;
 
   @override
-  Widget build(BuildContext context) {
-    final top = MediaQuery.paddingOf(context).top;
-    final v = small ? 8.0 : 12.0;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      padding: EdgeInsets.fromLTRB(16, v + top, 16, v),
-      decoration: BoxDecoration(
-        color: rgba(251, 233, 245, .94),
-        border: Border(bottom: BorderSide(color: rgba(205, 123, 180, .35), width: 1)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          RoundBackButton(onTap: onBack),
-          const SizedBox(width: 12),
-          Expanded(
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              alignment: Alignment.topLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (!small)
-                    Text(
-                      'TARA ILOILO',
-                      style: jost(size: 11.2, weight: FontWeight.w700, letterSpacing: 0.67, color: AppColors.deep),
-                    ),
-                  Text(
-                    item.name,
-                    style: jost(size: 18.4, weight: FontWeight.w600, height: 1.2, color: AppColors.pur),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          LocateButton(onPressed: onLocate),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: item.name,
+        background: rgba(251, 233, 245, 1),
+        accent: AppColors.deep,
+        titleColor: AppColors.pur,
+        onBack: onBack,
+        trailing: LocateButton(onPressed: onLocate),
+      );
 }
 
 class MainImage extends StatelessWidget {

@@ -47,6 +47,10 @@ TextStyle jost({
 /// cubic-bezier(.2, .8, .25, 1) - the main "rise" curve of the design.
 const Curve kEase = Cubic(0.2, 0.8, 0.25, 1);
 
+/// Height of every page header below the status bar, so all pages line up
+/// (Home keeps its big hero instead).
+const double kHeaderHeight = 128;
+
 String assetImg(String name) => 'assets/images/$name.png';
 
 /// Spacing scale shared by all screens so layouts stay consistent.

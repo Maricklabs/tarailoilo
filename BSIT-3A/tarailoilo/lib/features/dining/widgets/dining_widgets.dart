@@ -1,3 +1,4 @@
+import '../../../widgets/page_header.dart';
 import 'package:flutter/material.dart';
 
 import '../data/dining_models.dart';
@@ -27,61 +28,13 @@ class DiningHeader extends StatelessWidget {
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final canPop = Navigator.of(context).canPop();
-    return Container(
-      color: DiningColors.headerTint,
-      padding: EdgeInsets.fromLTRB(
-          8, MediaQuery.paddingOf(context).top + 4, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              if (canPop)
-                IconButton(
-                  tooltip: 'Back',
-                  icon: const Icon(Icons.arrow_back,
-                      size: 18, color: DiningColors.purple),
-                  onPressed: () => Navigator.of(context).maybePop(),
-                )
-              else
-                const SizedBox(width: 12),
-              const Text(
-                'TARA ILO',
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.6,
-                  color: DiningColors.purple,
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(left: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
-                      color: DiningColors.purple,
-                    ),
-                  ),
-                ),
-                if (trailing != null) trailing!,
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: title,
+        trailing: trailing,
+        background: DiningColors.headerTint,
+        accent: DiningColors.purple,
+        titleColor: DiningColors.purple,
+      );
 }
 
 class SectionHeader extends StatelessWidget {

@@ -7,7 +7,7 @@ import '../../../data/content.dart';
 import '../../../data/content_repository.dart';
 import '../../../data/iloilo_places.dart';
 import '../../../data/places_repository.dart';
-import '../../../widgets/components.dart' show FloatingTata, Reveal;
+import '../../../widgets/components.dart' show Reveal;
 import '../../../widgets/detail_parts.dart';
 import '../../../widgets/element_design.dart' show GlassButton, GlassColor;
 import '../../../widgets/favorite_button.dart';
@@ -29,20 +29,10 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
   final _places = PlacesRepository.instance;
   final _content = ContentRepository.instance;
   final _scroll = ScrollController();
-  bool _small = false; // header shrinks once the page is scrolled
 
   late final Future<void> _load = _places.loadCached().then((_) {
     if (_places.bySlug(widget.landmarkId) == null) _places.refresh();
   });
-
-  @override
-  void initState() {
-    super.initState();
-    _scroll.addListener(() {
-      final s = _scroll.hasClients && _scroll.offset > 40;
-      if (s != _small) setState(() => _small = s);
-    });
-  }
 
   @override
   void dispose() {
@@ -106,7 +96,6 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
             children: [
               DetailHeader(
                 item: item,
-                small: _small,
                 onBack: _back,
                 onLocate: () => context.go(AppRoutes.mapFocus(place.slug)),
               ),
@@ -166,8 +155,6 @@ class _LandmarkDetailScreenState extends State<LandmarkDetailScreen> {
               ),
             ],
           ),
-          // Same swipe-away / X TATA button as the other pages.
-          FloatingTata(enabled: true, onTap: () => requireAccount(context, 'Ask TATA', () => context.push(AppRoutes.chat))),
         ],
       ),
     );

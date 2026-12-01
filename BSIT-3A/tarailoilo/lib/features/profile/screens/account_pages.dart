@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../../app/providers.dart' show PrefKeys;
+import '../../map/controllers/places_tracker.dart';
 import '../../../widgets/icons.dart';
 import '../../../data/account_content.dart';
 import '../../../app/theme.dart';
@@ -16,20 +19,33 @@ class NotificationSettingsScreen extends StatefulWidget {
 }
 
 class _NotificationSettingsScreenState extends State<NotificationSettingsScreen> {
-  bool _on = true;
+  bool _on = false;
   bool _expanded = false;
   // which categories are selected (ids from kNotificationOptions)
   final Set<String> _selected = {for (final o in kNotificationOptions) o.id};
 
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => _on = prefs.getBool(PrefKeys.notificationsOn) ?? false);
+    });
+  }
+
   Future<void> _toggle(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
     if (value) {
-      setState(() => _on = true);
+      // Stays off if the phone's permission is refused.
+      final allowed = await PlacesTracker.instance.requestNotificationPermission();
+      await prefs.setBool(PrefKeys.notificationsOn, allowed);
+      if (mounted) setState(() => _on = allowed);
       return;
     }
     // Turning off needs confirmation; Cancel leaves everything as it was.
+    if (!mounted) return;
     final confirmed = await showNotificationOffDialog(context);
     if (!mounted || !confirmed) return;
-    // TODO(backend): save the notification preference
+    await prefs.setBool(PrefKeys.notificationsOn, false);
     setState(() {
       _on = false;
       _expanded = false;

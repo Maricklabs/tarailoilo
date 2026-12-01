@@ -8,7 +8,6 @@ class PhraseEntry {
     required this.pronunciation,
     this.filipinoMeaning,
     this.audioUrl,
-    this.isEmergency = false,
   });
 
   final String id;
@@ -18,7 +17,6 @@ class PhraseEntry {
   final String pronunciation;
   final String? filipinoMeaning;
   final String? audioUrl;
-  final bool isEmergency;
 
   factory PhraseEntry.fromJson(Map<String, dynamic> json) {
     String requiredText(String key) {
@@ -29,13 +27,6 @@ class PhraseEntry {
         );
       }
       return value;
-    }
-
-    final isEmergency = json['isEmergency'];
-    if (isEmergency != null && isEmergency is! bool) {
-      throw const FormatException(
-        'Phrase field "isEmergency" must be a boolean.',
-      );
     }
 
     final filipinoMeaning = json['filipinoMeaning'];
@@ -57,7 +48,6 @@ class PhraseEntry {
       pronunciation: requiredText('pronunciation'),
       filipinoMeaning: filipinoMeaning is String ? filipinoMeaning : null,
       audioUrl: audioUrl is String ? audioUrl : null,
-      isEmergency: isEmergency is bool ? isEmergency : false,
     );
   }
 
@@ -69,7 +59,6 @@ class PhraseEntry {
     'pronunciation': pronunciation,
     'filipinoMeaning': filipinoMeaning,
     'audioUrl': audioUrl,
-    'isEmergency': isEmergency,
   };
 }
 

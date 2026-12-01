@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
 import '../../../data/chat_content.dart';
-import '../../../widgets/detail_parts.dart' show RoundBackButton;
 import '../controllers/chat_controller.dart';
 import '../controllers/chat_providers.dart';
 import '../widgets/chat_widgets.dart';
@@ -94,9 +92,7 @@ class _AskTataScreenState extends State<AskTataScreen> with WidgetsBindingObserv
       backgroundColor: Colors.white,
       body: Column(
         children: [
-          ChatHeader(
-            backButton: RoundBackButton(onTap: widget.onBack),
-          ),
+          ChatHeader(onBack: widget.onBack),
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,

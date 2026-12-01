@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
+import '../../../widgets/page_header.dart';
 import 'events_theme.dart';
 
-/// Orange header from the Figma design: "← TARA ILO" back link and profile
-/// icon on top, then a big white title and an optional yellow subtitle.
+/// Orange Events header: the shared [PageHeader] in the Events colors
+/// (yellow "TARA ILO", white title, yellow subtitle).
 class EventsHeader extends StatelessWidget {
   const EventsHeader({
     super.key,
@@ -20,66 +19,21 @@ class EventsHeader extends StatelessWidget {
   /// Yellow line under the title (the event time on S21).
   final String? subtitle;
 
-  /// What "← TARA ILO" does. Defaults to going back, or Home if there is
-  /// nothing to go back to (the Events tab root).
+  /// What "← TARA ILO" does. Defaults to going back; the Events tab root has
+  /// nothing to go back to, so it shows just the label.
   final VoidCallback? onBack;
 
   /// Extra button next to the title (the calendar/list toggle on S20).
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Material(
-      color: EventsColors.orange,
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 12, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  TextButton.icon(
-                    style: TextButton.styleFrom(foregroundColor: EventsColors.yellow),
-                    onPressed: onBack ??
-                        () => context.canPop() ? context.pop() : context.go(AppRoutes.home),
-                    icon: const Icon(Icons.arrow_back, size: 20),
-                    label: const Text('TARA ILO', style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: textTheme.headlineMedium?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    ?trailing, // added only when not null
-                  ],
-                ),
-              ),
-              if (subtitle != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    subtitle!,
-                    style: textTheme.titleLarge?.copyWith(color: EventsColors.yellow),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: title,
+        subtitle: subtitle,
+        onBack: onBack,
+        trailing: trailing,
+        background: EventsColors.orange,
+        accent: EventsColors.yellow,
+        titleColor: Colors.white,
+      );
 }

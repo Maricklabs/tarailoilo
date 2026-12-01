@@ -1,3 +1,4 @@
+import '../../../widgets/page_header.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -47,50 +48,13 @@ class JourneyHeader extends StatelessWidget {
   final String title;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: mapHeaderBg,
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.of(context).padding.top + 8,
-        16,
-        12,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GestureDetector(
-            onTap: () => context.canPop()
-                ? context.pop()
-                : context.go(AppRoutes.profile),
-            child: const Row(
-              children: [
-                Icon(Icons.arrow_back, size: 18, color: mapMagenta),
-                SizedBox(width: 8),
-                Text(
-                  'TARA ILO',
-                  style: TextStyle(
-                    color: mapMagenta,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            title,
-            style: const TextStyle(
-              color: mapTitle,
-              fontSize: 26,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: title,
+        background: mapHeaderBg,
+        accent: mapMagenta,
+        titleColor: mapTitle,
+        onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.profile),
+      );
 }
 
 class _PlaceStat {

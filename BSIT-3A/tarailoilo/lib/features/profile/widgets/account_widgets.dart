@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
-import '../../../widgets/detail_parts.dart' show RoundBackButton;
 import '../../../widgets/icons.dart';
+import '../../../widgets/page_header.dart';
 import '../../../data/account_content.dart';
 import '../../../app/theme.dart';
 import '../../../widgets/element_design.dart' show AppCheckbox;
@@ -82,60 +82,25 @@ class AccountHeader extends StatelessWidget {
     required this.backLabel,
     required this.title,
     required this.subtitle,
-    required this.onBack,
+    this.onBack,
   });
   final String backLabel;
   final String title;
   final String subtitle;
-  final VoidCallback onBack;
+
+  /// Null on the Account tab itself: it shows just the TARA ILO label.
+  final VoidCallback? onBack;
 
   @override
-  Widget build(BuildContext context) {
-    final mq = MediaQuery.of(context);
-    final headingSize = (mq.size.width * 0.07).clamp(26.0, 34.0).toDouble();
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(20, 12 + mq.padding.top, 20, 16),
-      decoration: BoxDecoration(
-        color: _kPink,
-        border: Border(bottom: BorderSide(color: rgba(205, 123, 180, .35), width: 1)),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: kAccountMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  RoundBackButton(onTap: onBack),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      backLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: jost(size: 14.4, weight: FontWeight.w600, color: AppColors.pur),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Text(
-                title,
-                style: jost(size: headingSize, weight: FontWeight.w700, height: 1.1, color: AppColors.deep),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: jost(size: 14.4, weight: FontWeight.w600, height: 1.35, color: AppColors.pur),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => PageHeader(
+        title: title,
+        subtitle: subtitle,
+        label: onBack == null ? 'TARA ILO' : backLabel,
+        background: _kPink,
+        accent: AppColors.pur,
+        titleColor: AppColors.deep,
+        onBack: onBack,
+      );
 }
 
 /// Page frame used by every Account page: header (from [kPageInfo]) + scrolling body.
@@ -158,7 +123,7 @@ class AccountScaffold extends StatelessWidget {
             backLabel: info.backLabel,
             title: info.title,
             subtitle: info.subtitle ?? welcomeText(AccountScope.of(context).user),
-            onBack: onBack,
+            onBack: route == AccountRoute.account ? null : onBack,
           ),
           Expanded(
             child: SingleChildScrollView(
@@ -1095,6 +1060,53 @@ class _NotificationOffDialog extends StatelessWidget {
           const SizedBox(height: 10),
           TintButton(
             label: kCancelLabel,
+            tint: TintColor.gray,
+            onPressed: () => Navigator.of(context).pop(false),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Asked once after entering the app. Returns true if the user wants notifications.
+Future<bool> showNotificationAskDialog(BuildContext context) async {
+  final ok = await showAppDialog<bool>(context, builder: (_) => const _NotificationAskDialog());
+  return ok ?? false;
+}
+
+class _NotificationAskDialog extends StatelessWidget {
+  const _NotificationAskDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return DialogCard(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: _iconBadge(AcIc.bell, AppColors.pur, _kPink)),
+          const SizedBox(height: 16),
+          Text(
+            kNotificationAskTitle,
+            textAlign: TextAlign.center,
+            style: jost(size: 22, weight: FontWeight.w700, color: AppColors.deep),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            kNotificationAskDescription,
+            textAlign: TextAlign.center,
+            style: jost(size: 15.2, height: 1.5, color: AppColors.soft),
+          ),
+          const SizedBox(height: 16),
+          TintButton(
+            label: kNotificationAskConfirm,
+            tint: TintColor.purple,
+            onPressed: () => Navigator.of(context).pop(true),
+          ),
+          const SizedBox(height: 10),
+          TintButton(
+            label: kNotificationAskLater,
             tint: TintColor.gray,
             onPressed: () => Navigator.of(context).pop(false),
           ),

@@ -135,7 +135,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // ---------------- Bottom navigation (6 tabs) ----------------
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
-            AppShell(navigationShell: navigationShell),
+            AppShell(navigationShell: navigationShell, location: state.uri.path),
         branches: [
           // Tab 1: Home
           StatefulShellBranch(
