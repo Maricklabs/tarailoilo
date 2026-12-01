@@ -15,6 +15,7 @@ import '../widgets/explore_map_widgets.dart';
 import '../../../data/remote/supabase_service.dart';
 import '../../../widgets/favorite_button.dart' show requireAccount;
 import '../../../app/providers.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class ExploreMapScreen extends StatefulWidget {
@@ -48,6 +49,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
   late final Future<void> _ready;
   late final TileProvider _tiles;
   PlaceCategory? _filter;
+  Place? _selected;
 
   bool _mapReady = false;
   bool _routeFitted = false;
@@ -79,7 +81,10 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
     // Recording saves a journey, so it starts automatically only for logged-in users.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final isGuest = ProviderScope.containerOf(context, listen: false).read(sessionProvider).isGuest;
+      final isGuest = ProviderScope.containerOf(
+        context,
+        listen: false,
+      ).read(sessionProvider).isGuest;
       if (!isGuest) _startTracking();
     });
   }
@@ -187,10 +192,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
     if (widget.startRoute) {
       _startRoute(p.position, p.name);
     } else {
-      _moveTo(p.position, 16);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _openPlace(p);
-      });
+      _openPlace(p);
     }
   }
 
@@ -203,11 +205,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
   }
 
   void _openPlace(Place p) {
-    showPlaceDetailsSheet(
-      context,
-      p,
-      onDirections: () => _startRoute(p.position, p.name),
-    );
+    setState(() => _selected = p);
+    _moveTo(LatLng(p.position.latitude + 0.0017, p.position.longitude), 16);
   }
 
   Future<void> _startRoute(LatLng to, String name) async {
@@ -261,7 +260,11 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
       body: Column(
         children: [
           MapHeader(
-            onScan: () => requireAccount(context, 'TARA Lens', () => context.push(AppRoutes.scan(mode: 'landmark'))),
+            onScan: () => requireAccount(
+              context,
+              'TARA Lens',
+              () => context.push(AppRoutes.scan(mode: 'landmark')),
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -347,6 +350,10 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
             cameraConstraint: CameraConstraint.contain(
               bounds: OfflineMapService.bounds,
             ),
+            onTap: (_, __) {
+              // <-- new
+              if (_selected != null) setState(() => _selected = null);
+            },
             onMapReady: () {
               _mapReady = true;
               final c = _pendingCenter;
@@ -442,6 +449,23 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
                   ),
                 ],
               ),
+
+            if (_selected != null)
+              MarkerLayer(
+                markers: [
+                  placeBubbleMarker(
+                    _selected!,
+                    onDirections: () {
+                      final p = _selected!;
+                      setState(() => _selected = null);
+                      _startRoute(p.position, p.name);
+                    },
+                    onDetails: () =>
+                        context.push(AppRoutes.landmark(_selected!.slug)),
+                  ),
+                ],
+              ),
+
             const SimpleAttributionWidget(
               source: Text('© OpenStreetMap contributors'),
             ),
@@ -501,8 +525,13 @@ class _ExploreMapScreenState extends State<ExploreMapScreen>
                   final c = _tracker.current;
                   if (c != null) _mapController.move(c, 16);
                 },
-                onToggleRecording: () =>
-                    _tracker.tracking ? _tracker.stop() : requireAccount(context, 'Route recording', _startTracking),
+                onToggleRecording: () => _tracker.tracking
+                    ? _tracker.stop()
+                    : requireAccount(
+                        context,
+                        'Route recording',
+                        _startTracking,
+                      ),
               ),
             ],
           ),

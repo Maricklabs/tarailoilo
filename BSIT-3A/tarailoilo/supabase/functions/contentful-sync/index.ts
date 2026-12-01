@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
       return [{
         id: String(f.slug),
         name: text(f.name),
+        category: text(f.category) || null, 
         description: text(f.description),
         history: text(f.history),
         image_url: imageOf(e, landmarkSrc.assets),

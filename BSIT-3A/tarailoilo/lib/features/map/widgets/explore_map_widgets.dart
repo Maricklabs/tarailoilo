@@ -522,3 +522,135 @@ class RouteInfoCard extends StatelessWidget {
     );
   }
 }
+
+const double kBubbleWidth = 240;
+const double kBubbleHeight = 160;
+const double kPinHeight = 48;
+
+Marker placeBubbleMarker(
+  Place p, {
+  required VoidCallback onDirections,
+  required VoidCallback onDetails,
+}) {
+  const bg = Color(0xFFEBD6E6);
+  return Marker(
+    point: p.position,
+    width: kBubbleWidth,
+    height: kBubbleHeight + kPinHeight,
+    alignment: Alignment.topCenter,
+    child: Column(
+      children: [
+        SizedBox(
+          height: kBubbleHeight - 10,
+          child: GestureDetector(
+            onTap: () {},
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: const [
+                  BoxShadow(color: Colors.black26, blurRadius: 6),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 14,
+                        color: p.category.color,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        p.category.label,
+                        style: const TextStyle(
+                          fontSize: 9,
+                          color: mapLegendText,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    p.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Expanded(
+                    child: Text(
+                      p.description,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 10, height: 1.3),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 28,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: mapTitle,
+                              padding: EdgeInsets.zero,
+                              textStyle: const TextStyle(fontSize: 10),
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: onDirections,
+                            child: const Text('Directions'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: mapTitle,
+                              side: const BorderSide(color: mapTitle),
+                              padding: EdgeInsets.zero,
+                              textStyle: const TextStyle(fontSize: 10),
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: onDetails,
+                            child: const Text('Full details'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        CustomPaint(size: const Size(18, 10), painter: _BubbleTail(bg)),
+        const SizedBox(height: kPinHeight),
+      ],
+    ),
+  );
+}
+
+class _BubbleTail extends CustomPainter {
+  const _BubbleTail(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(s.width, 0)
+      ..lineTo(s.width / 2, s.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_BubbleTail old) => old.color != color;
+}
