@@ -146,6 +146,8 @@ class AccountFlowState extends State<AccountFlow> {
         return NotificationSettingsScreen(onBack: _back);
       case AccountRoute.faq:
         return FaqScreen(onBack: _back, onNavigate: widget.onNavigate, onLoginRequired: widget.onLoginRequired);
+      case AccountRoute.aboutUs:
+        return AboutUsScreen(onBack: _back);
       case AccountRoute.help:
         return HelpSupportScreen(onBack: _back);
       case AccountRoute.changeAvatar:

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -78,23 +77,22 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
                         phrase.audioUrl!.trim().isNotEmpty,
                   );
 
-                  final filteredPhrases =
-                      snapshot.phrases.where((phrase) {
-                        final matchesCategory =
-                            selectedCategory == 'All' ||
-                            phrase.category.toUpperCase() ==
-                                selectedCategory.toUpperCase();
+                  final filteredPhrases = snapshot.phrases.where((phrase) {
+                    final matchesCategory =
+                        selectedCategory == 'All' ||
+                        phrase.category.toUpperCase() ==
+                            selectedCategory.toUpperCase();
 
-                        final matchesSearch =
-                            phrase.local.toLowerCase().contains(search) ||
-                            phrase.english.toLowerCase().contains(search) ||
-                            (phrase.filipinoMeaning?.toLowerCase().contains(
-                                  search,
-                                ) ??
-                                false);
+                    final matchesSearch =
+                        phrase.local.toLowerCase().contains(search) ||
+                        phrase.english.toLowerCase().contains(search) ||
+                        (phrase.filipinoMeaning?.toLowerCase().contains(
+                              search,
+                            ) ??
+                            false);
 
-                        return matchesCategory && matchesSearch;
-                      }).toList();
+                    return matchesCategory && matchesSearch;
+                  }).toList();
 
                   return RefreshIndicator(
                     onRefresh: () async {
@@ -119,8 +117,7 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
                                 border: InputBorder.none,
-                                hintText:
-                                    'Search in Hiligaynon, English, or Filipino',
+                                hintText: 'Search in Hiligaynon, English, or Filipino',
                                 hintStyle: TextStyle(
                                   color: textColor,
                                   fontSize: 14,
@@ -130,8 +127,9 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
                                   color: primary,
                                   size: 25,
                                 ),
-                                contentPadding:
-                                    const EdgeInsets.symmetric(vertical: 16),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 16,
+                                ),
                               ),
                             ),
                           ),
@@ -150,26 +148,28 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
 
                           const SizedBox(height: 20),
 
-                          // OFFLINE STATUS
-                          Row(
-                            children: [
-                              Icon(Icons.download, color: primary, size: 23),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  [
-                                    snapshot.sourceLabel,
-                                    if (snapshot.notice != null)
-                                      snapshot.notice!,
-                                  ].join(' • '),
-                                  style: TextStyle(
-                                    color: textColor,
-                                    fontSize: 13,
+                          // OFFLINE STATUS (only when showing the saved copy offline)
+                          if (snapshot.sourceLabel != null ||
+                              snapshot.notice != null)
+                            Row(
+                              children: [
+                                Icon(Icons.download, color: primary, size: 23),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    [
+                                      ?snapshot.sourceLabel,
+                                      if (snapshot.notice != null)
+                                        snapshot.notice!,
+                                    ].join(' • '),
+                                    style: TextStyle(
+                                      color: textColor,
+                                      fontSize: 13,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
+                              ],
+                            ),
 
                           const SizedBox(height: 17),
 
@@ -178,9 +178,7 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
                             const Padding(
                               padding: EdgeInsets.symmetric(vertical: 24),
                               child: Center(
-                                child: Text(
-                                  'No phrases match your search.',
-                                ),
+                                child: Text('No phrases match your search.'),
                               ),
                             )
                           else
@@ -333,9 +331,7 @@ class _LanguageScreenState extends ConsumerState<PhrasebookScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => context.push(
-                AppRoutes.phraseShow(phrase.id),
-              ),
+              onPressed: () => context.push(AppRoutes.phraseShow(phrase.id)),
               child: Text(
                 'Show phrase',
                 style: TextStyle(

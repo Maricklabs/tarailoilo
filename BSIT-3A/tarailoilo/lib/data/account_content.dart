@@ -14,10 +14,11 @@ enum AccountRoute {
   notifications,
   faq,
   help,
+  aboutUs,
   changeAvatar,
 }
 
-/// Feedback, TARA Guide, About Us and the Help forms live on this website
+/// Feedback, TARA Guide and the Help forms live on this website
 /// (opened in an in-app browser tab), so the app has no forms of its own.
 const String kInfoSite = 'https://tarailoilo-info.vercel.app';
 
@@ -138,6 +139,7 @@ const Map<AccountRoute, PageInfo> kPageInfo = {
   AccountRoute.account: PageInfo('Account', 'Back to Home'),
   AccountRoute.help: PageInfo('Help and Support', 'Back to Account'),
   AccountRoute.faq: PageInfo('Frequently Asked Questions', 'Back to Account'),
+  AccountRoute.aboutUs: PageInfo('About Us', 'Back to Account', subtitle: 'The app and the team behind it.'),
   AccountRoute.notifications: PageInfo('Notification Settings', 'Back to Account'),
   AccountRoute.changeAvatar: PageInfo(
     'Change Avatar',
@@ -180,7 +182,7 @@ const List<SettingsGroup> kSettingsGroups = [
     SettingsEntry('TARA Guide', 'book', sitePath: '/taraguide'),
     SettingsEntry('FAQ', 'faq', route: AccountRoute.faq),
     SettingsEntry('Help and Support', 'support', route: AccountRoute.help),
-    SettingsEntry('About Us', 'info', sitePath: '/about'),
+    SettingsEntry('About Us', 'info', route: AccountRoute.aboutUs),
   ]),
 ];
 
@@ -301,3 +303,45 @@ const String kDeleteWarning =
 const String kDeleteCheckbox = 'I understand this, and will proceed.';
 const String kDeleteConfirm = 'Delete This Account';
 const String kCancelLabel = 'Cancel';
+
+/* ----------------------------------------------------------------- About Us */
+// Shown inside the app (works offline).
+
+const String kAboutAppName = 'TARAilo';
+const String kAboutVersion = 'Version 1.0.0';
+
+const List<String> kAboutParagraphs = [
+  'TARAilo (TARA ILO) is an offline-first travel companion for Iloilo City. '
+      'It helps visitors and locals discover heritage landmarks, Ilonggo food, '
+      'festivals and the Hiligaynon language, even with weak or costly mobile data.',
+  'Most content is saved on your phone, so the map, phrasebook and your saved places '
+      'keep working offline. When you are back online, TARAilo updates landmarks, '
+      'dishes and events by itself.',
+];
+
+const List<String> kAboutFeatures = [
+  'Landmarks and local food, with their history and meaning',
+  'TARA Lens: scan a landmark or dish to learn about it',
+  'Offline map that logs the places you pass and records your routes (My Journey)',
+  'Hiligaynon phrasebook with real-speaker audio and Show mode',
+  'Iloilo events and festivals, updated daily, that you can mark',
+  'TATA, your AI travel buddy for quick answers',
+  'Favorites, Foods Archive and marked events saved to your account',
+];
+
+class TeamMember {
+  const TeamMember(this.name, this.role);
+  final String name;
+  final String role;
+}
+
+const List<TeamMember> kTeam = [
+  TeamMember('Gracer Ann Escalada', 'Project Lead / UI/UX Designer'),
+  TeamMember('Fritz Marick Fernandez', 'Backend Developer'),
+  TeamMember('John Israel Mercado', 'Backend Developer'),
+  TeamMember('Kenneth Mac Rene Anas', 'Frontend Developer'),
+  TeamMember('Ivar Labos', 'Frontend Developer'),
+];
+
+const String kAboutProject = 'Made by BSIT 3A students as the final project for '
+    'CC 207B Application Development.';

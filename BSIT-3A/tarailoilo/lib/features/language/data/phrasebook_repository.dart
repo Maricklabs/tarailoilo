@@ -31,8 +31,9 @@ class PhrasebookSnapshot {
   final PhrasebookSource source;
   final String? notice;
 
-  String get sourceLabel => switch (source) {
-    PhrasebookSource.contentful => 'Phrase pack synced from Contentful',
+  /// Shown only when the saved copy is used offline; nothing when live.
+  String? get sourceLabel => switch (source) {
+    PhrasebookSource.contentful => null,
     PhrasebookSource.savedOffline => 'Saved phrase pack shown offline',
   };
 }
